@@ -25,8 +25,8 @@ func everything(out io.Writer) {
 	OLTQuestion(out)
 	OLTCommands(out, "ALCL", ont)
 	OLTCommands(out, "XXXX", ont)
-	LiveboxWAN(out, box.LiveboxWAN{VLANID: 832, MACAddress: "58:00:00:00:00:A0\x1b[35m"})
-	FunboxWAN(out, box.FunboxWAN{})
+	LiveboxWAN(out, 3, box.LiveboxWAN{VLANID: 832, MACAddress: "58:00:00:00:00:A0\x1b[35m"})
+	FunboxWAN(out, 3, box.FunboxWAN{})
 	Issue(io.Discard, out, IssueReport{})
 }
 

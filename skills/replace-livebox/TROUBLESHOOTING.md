@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Find the first checkpoint that fails, in this order: GO-BOX, telnet, state of the stick, `OltVendorId`, IP address. What comes after it cannot work yet.
+Find the first checkpoint that fails, in this order: GO-BOX, access to the stick, state of the stick, `OltVendorId`, IP address. What comes after it cannot work yet.
 
 Change one thing at a time, then `reboot` the stick, wait 90 seconds and check again.
 
@@ -18,17 +18,21 @@ The identity of the stick is also on the administration page of the box, in the 
 | ONT software version 0 | `OMCI_SW_VER1` |
 | ONT software version 1 | `OMCI_SW_VER2` |
 
-## Telnet to the stick
+## Access to the stick
+
+`GO-BOX stick` tests it, and explains its errors.
 
 | Symptom | Cause to check first |
 |---|---|
-| No answer from `192.168.100.1` | The stick is still starting (one minute), or port 11 does not use the network `CONF LEOX` |
-| The connection closes immediately | Firmware `V3.3.4L7`: install the one of the guide from the web page of the stick |
+| `no answer from the stick` | The stick is still starting (one minute), or port 11 does not use the network `CONF LEOX`, or UniFi shows this network as paused |
+| `keeps an old telnet session`, or telnet closes immediately | The stick only accepts one session, and does not forget one interrupted before the login prompt (port scan, `nc`, closed window). Close the other telnet windows; if there are none, unplug the stick for 10 seconds, plug it back in, wait 2 minutes, and run `GO-BOX stick` first. If telnet still closes, install the firmware of the guide |
+| `refuses telnet` | The stick is starting: wait 2 minutes. Otherwise, install the firmware of the guide from its web page |
+| The firmware upgrade stops with `HW_VER ... inconsistent` | The upgrade needs the "HW version" `LXT-010S-H`, and the stick already has the one of the box. In `omci_info.asp`, note the value, write `LXT-010S-H`, upgrade, then write the noted value again |
 | The stick disappears at random after months | Overheating: ask if it is very hot, and give it some air |
 
 ## State of the stick
 
-`diag gpon get onu-state` gives the state:
+`GO-BOX stick` gives the state, the light received, the `OltVendorId` and the settings of the stick, without changing anything. The light must be between -27 and -8 dBm. By hand, it is `diag gpon get onu-state`:
 
 | State | Meaning | What to check |
 |---|---|---|
@@ -45,7 +49,7 @@ The identity of the stick is also on the administration page of the box, in the 
 Start with what does not need to move a cable:
 
 1. **Settings of UniFi**, on the connection of port 10: VLAN ID of GO-BOX (`832` in France), cloned MAC address, DHCP CoS `6`, and the options 60, 77 and 90. The option 77 starts with `FSVDSL`: remove a `2` or a `+` before it. The option 90 is long: they compare its last characters with GO-BOX. A private address, like `172.16.152.14`, points to these settings: the stick works, since Orange answers through it.
-2. **State of the stick**, which telnet only reaches in port 11: unplug the fiber, move the stick to port 11, plug the fiber back, and wait 90 seconds. Without `O5`, see [State of the stick](#state-of-the-stick).
+2. **State of the stick**, which `GO-BOX stick` only reaches in port 11: unplug the fiber, move the stick to port 11, plug the fiber back, wait 90 seconds, and run `GO-BOX stick`. Without `O5`, see [State of the stick](#state-of-the-stick).
 3. **Complete identity**, while the stick is in port 11: the lines of the section above, if they were not pasted. Then `reboot`, check `O5`, and go back to step 7.
 4. **New values**: read the settings of the box again with GO-BOX. This needs the fiber back in the Livebox, so follow the way back first.
 5. **Reported by users for some equipment of Orange**, one at a time, in port 11:
@@ -58,4 +62,4 @@ Still nothing: follow the way back, then help the person write an [issue](https:
 ## The Internet works, but
 
 - **Slow, around 1 Gbit/s**: this is the limit of the SFP+ ports of the UDM with this stick.
-- **No IPv6**: it needs UniFi OS 4.4 or later, and the fourth part of GO-BOX. The IPv4 connection does not depend on it.
+- **No IPv6**: it needs UniFi OS 4.4 or later, and the last part of GO-BOX. The IPv4 connection does not depend on it.

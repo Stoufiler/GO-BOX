@@ -51,7 +51,7 @@ func TestCommands(t *testing.T) {
 			if test.ont != "" {
 				responses = responses.With("NeMo.Intf.veip0.getMIBs", test.ont)
 			}
-			got, stderr, err := run(t, " hwtc \n", "--ip", startBox(t, responses), test.command)
+			got, stderr, err := run(t, "\n hwtc \n", "--ip", startBox(t, responses), test.command)
 			if err != nil || !strings.Contains(stderr, "please wait") {
 				t.Fatalf("unexpected error: %v %s", err, stderr)
 			}

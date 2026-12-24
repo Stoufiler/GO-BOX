@@ -12,6 +12,7 @@ import (
 
 	"github.com/Stoufiler/go-box/internal/box"
 	"github.com/Stoufiler/go-box/internal/display"
+	"github.com/Stoufiler/go-box/internal/stick"
 	"github.com/urfave/cli/v3"
 )
 
@@ -20,6 +21,7 @@ const (
 	flagPassword    = "password"
 	flagInsecureTLS = "insecure-tls"
 	flagDebug       = "debug"
+	flagStickIP     = "stick-ip"
 
 	passwordVariable = "GOBOX_PASSWORD" // #nosec G101 -- name of a variable, not a credential
 )
@@ -30,7 +32,12 @@ const description = `Connect this computer to your box, then run one of these co
    GO-BOX funbox
 
 GO-BOX asks for the password of the administration page of the box. It only reads
-the settings of the box, it never changes them.`
+the settings of the box, it never changes them. It can also configure a LEOX GPON
+stick, and asks before each change.
+
+Once the fiber is in the stick, check if Orange accepts it:
+
+   GO-BOX stick`
 
 // New returns the command line application.
 func New(version string) *cli.Command {
@@ -55,6 +62,11 @@ func New(version string) *cli.Command {
 				Name:  flagInsecureTLS,
 				Usage: "accept the certificate of the box, even if it is unknown",
 			},
+			&cli.StringFlag{
+				Name:  flagStickIP,
+				Usage: "address of the GPON stick",
+				Value: stick.DefaultAddress,
+			},
 			&cli.BoolFlag{
 				Name:    flagDebug,
 				Aliases: []string{"issue"},
@@ -64,11 +76,12 @@ func New(version string) *cli.Command {
 		Commands: []*cli.Command{
 			boxCommand("livebox", "display the settings of a Livebox (Orange France)", readLivebox),
 			boxCommand("funbox", "display the settings of a Funbox (Orange Poland)", readFunbox),
+			stickCommand(),
 		},
 		// Used when there is no command, or when it does not exist.
 		Action: func(ctx context.Context, cmd *cli.Command) error {
 			if name := cmd.Args().First(); name != "" {
-				return fmt.Errorf("the command %q does not exist: use livebox or funbox", name)
+				return fmt.Errorf("the command %q does not exist: use livebox, funbox or stick", name)
 			}
 			if cmd.Bool(flagDebug) {
 				return reportIssue(ctx, cmd)
@@ -78,18 +91,27 @@ func New(version string) *cli.Command {
 	}
 }
 
-// wanReader reads the Internet settings of a box and returns a function that
-// displays them.
-type wanReader func(ctx context.Context, client *box.Client) (func(out io.Writer), error)
-
-func readLivebox(ctx context.Context, client *box.Client) (func(out io.Writer), error) {
-	wan, err := client.LiveboxWAN(ctx)
-	return func(out io.Writer) { display.LiveboxWAN(out, wan) }, err
+// wanDisplay displays the Internet settings of a box.
+type wanDisplay struct {
+	router func(out io.Writer, step int)
+	// ipv6 is nil if there is nothing to add for IPv6.
+	ipv6 func(out io.Writer, step int)
 }
 
-func readFunbox(ctx context.Context, client *box.Client) (func(out io.Writer), error) {
+// wanReader reads the Internet settings of a box.
+type wanReader func(ctx context.Context, client *box.Client) (wanDisplay, error)
+
+func readLivebox(ctx context.Context, client *box.Client) (wanDisplay, error) {
+	wan, err := client.LiveboxWAN(ctx)
+	return wanDisplay{
+		router: func(out io.Writer, step int) { display.LiveboxWAN(out, step, wan) },
+		ipv6:   func(out io.Writer, step int) { display.LiveboxIPv6(out, step, wan) },
+	}, err
+}
+
+func readFunbox(ctx context.Context, client *box.Client) (wanDisplay, error) {
 	wan, err := client.FunboxWAN(ctx)
-	return func(out io.Writer) { display.FunboxWAN(out, wan) }, err
+	return wanDisplay{router: func(out io.Writer, step int) { display.FunboxWAN(out, step, wan) }}, err
 }
 
 func boxCommand(name, usage string, readWAN wanReader) *cli.Command {
@@ -101,7 +123,7 @@ func boxCommand(name, usage string, readWAN wanReader) *cli.Command {
 				return reportIssue(ctx, cmd)
 			}
 
-			in, out := cmd.Root().Reader, display.WithColors(cmd.Root().Writer)
+			out := display.WithColors(cmd.Root().Writer)
 			options, err := connectionOptions(cmd)
 			if err != nil {
 				return err
@@ -121,23 +143,51 @@ func boxCommand(name, usage string, readWAN wanReader) *cli.Command {
 			if ontErr != nil && !errors.Is(ontErr, box.ErrNoONT) {
 				return suggestIssue(ontErr)
 			}
-			displayWAN, err := readWAN(ctx, client)
+			wan, err := readWAN(ctx, client)
 			if err != nil {
 				return suggestIssue(err)
 			}
 
 			display.Connected(out, device)
+			nextStep := 0
+			user := user{in: bufio.NewReader(cmd.Root().Reader), out: out}
 			if ontErr != nil {
 				display.NoONT(out)
 			} else {
-				display.ONTCommands(out, ont)
-				display.OLTQuestion(out)
-				display.OLTCommands(out, readOLTVendorID(in), ont)
+				nextStep = install(ctx, &installation{user: user, address: cmd.String(flagStickIP), ont: ont, displayRouter: wan.router})
 			}
-			displayWAN(out)
+			if nextStep == 0 {
+				wan.router(out, 3)
+				nextStep = 4
+			}
+			if wan.ipv6 != nil {
+				wan.ipv6(out, nextStep)
+			}
+			display.Conclusion(out)
 			return nil
 		},
 	}
+}
+
+// install configures the stick, or prints the commands if the user prefers them or
+// if GO-BOX cannot do it. It returns 0 if the settings of the router are still to
+// be displayed.
+func install(ctx context.Context, i *installation) (nextStep int) {
+	display.StickQuestion(i.out)
+	if i.accepts() {
+		nextStep, err := i.run(ctx)
+		if err == nil {
+			return nextStep
+		}
+		if !errors.Is(err, errDeclined) {
+			display.StickFailed(i.out, err)
+		}
+	}
+	display.ONTCommands(i.out, i.ont)
+	display.OLTQuestion(i.out)
+	vendorID, _ := i.answer()
+	display.OLTCommands(i.out, strings.ToUpper(vendorID), i.ont)
+	return 0
 }
 
 // suggestIssue is for the errors that the user cannot fix.
@@ -163,12 +213,6 @@ func connectionOptions(cmd *cli.Command) (box.Options, error) {
 	}
 	display.Reading(errOut)
 	return options, nil
-}
-
-// readOLTVendorID reads the answer of the user. It is empty if there is none.
-func readOLTVendorID(in io.Reader) string {
-	answer, _ := bufio.NewReader(in).ReadString('\n')
-	return strings.ToUpper(strings.TrimSpace(answer))
 }
 
 // resolveVersion falls back to the version recorded by the Go toolchain when

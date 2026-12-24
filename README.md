@@ -89,11 +89,14 @@ DHCP CoS          : 6 (requires UniFi Network 7.4 or later)
 | macOS refuses to open GO-BOX | Open System Settings > Privacy & Security and click "Open Anyway" |
 | The vendor of the OLT is unknown | [Open an issue](https://github.com/Stoufiler/GO-BOX/issues/new/choose) so that we can figure it out together! |
 
-Still stuck? [Open an issue](https://github.com/Stoufiler/GO-BOX/issues/new/choose) with the output of the same command with `--debug`:
+## Still stuck?
+Run GO-BOX with `--debug`:
 ```bash
-./GO-BOX --debug livebox
+./GO-BOX --debug
 ```
-Only copy the lines that start with `[debug]`: their private values are hidden. The rest of the output contains your serial number and your credentials.
+It tests everything and displays a report with the error messages and the answers of your box. Copy it in a [new issue](https://github.com/Stoufiler/GO-BOX/issues/new?template=bug_report.yml): this is what helps the most to fix the problem, because the developers do not have your model of box.
+
+Your serial numbers, addresses, user names and passwords are hidden from the report. Do not send the normal output of GO-BOX: it contains them.
 
 # Options
 Put them before the command, for example `./GO-BOX --ip 192.168.1.254 livebox`.
@@ -102,13 +105,13 @@ Put them before the command, for example `./GO-BOX --ip 192.168.1.254 livebox`.
 |---|---|
 | `--ip` | Address of the box, `192.168.1.1` by default. Use `https://192.168.1.1` if the box requires HTTPS |
 | `--insecure-tls` | Accept the certificate of the box, even if it is unknown |
-| `--debug` | Display the answers of the box without their private values |
+| `--debug` | Display a report without your personal data, to send in an issue. `--issue` does the same |
 | `--password` | Password of the box. Not recommended: it stays in the history of the terminal, and the other users of the computer can see it. In a script, use the `GOBOX_PASSWORD` environment variable instead |
 
 # Security
 - The password is only sent to the box: GO-BOX ignores the proxies and refuses to be redirected to another device.
 - Over HTTP, the other devices of your network could read the password. If your box supports it, use `--ip https://192.168.1.1`.
-- Do not share the output: it identifies your Internet connection.
+- Do not share the normal output: it identifies your Internet connection. Use `--debug` to get a report that you can share.
 - The releases later than v0.1.8 are signed by GitHub. To check a file, use the [GitHub CLI](https://cli.github.com/): `gh attestation verify GO-BOX_Linux_x86_64.tar.gz --repo Stoufiler/GO-BOX`
 
 # Development

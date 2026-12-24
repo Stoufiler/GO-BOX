@@ -1,0 +1,35 @@
+name: Bug report
+description: GO-BOX fails or displays a wrong value
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please check first that you use the [latest release](https://github.com/Stoufiler/GO-BOX/releases/latest).
+  - type: input
+    id: version
+    attributes:
+      label: GO-BOX version
+      description: Output of `GO-BOX --version`
+    validations:
+      required: true
+  - type: input
+    id: box
+    attributes:
+      label: Model and firmware of the box
+      description: GO-BOX displays them once connected
+      placeholder: Livebox Nautilus (firmware ARNA-fr-...)
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is the problem?
+      description: Remove the serial numbers, the MAC address, the DHCP option 90 and the PPPoE credentials.
+    validations:
+      required: true
+  - type: textarea
+    id: debug
+    attributes:
+      label: Debug output
+      description: Run the same command with `--debug` and only copy the lines that start with `[debug]`. Their private values are hidden.
+      render: text

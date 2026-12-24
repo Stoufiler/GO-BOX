@@ -2,11 +2,10 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"os"
 
 	"github.com/Stoufiler/go-box/internal/cli"
-	"github.com/Stoufiler/go-box/internal/safetext"
+	"github.com/Stoufiler/go-box/internal/display"
 )
 
 // version is set at build time by GoReleaser.
@@ -14,8 +13,7 @@ var version = ""
 
 func main() {
 	if err := cli.New(version).Run(context.Background(), os.Args); err != nil {
-		// The error may contain a text sent by the box.
-		fmt.Fprintln(os.Stderr, "\n❌ "+safetext.Clean(err.Error()))
+		display.Error(display.WithColors(os.Stderr), err)
 		os.Exit(1)
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 
+	"github.com/Stoufiler/go-box/internal/display"
 	"golang.org/x/term"
 )
 
@@ -16,7 +17,7 @@ func askPassword(out io.Writer, address string) (string, error) {
 		return "", errors.New("the password is missing: run GO-BOX in a terminal, or set the " + passwordVariable + " environment variable")
 	}
 
-	fmt.Fprintf(out, "Password of the box %s (hidden while you type): ", address)
+	display.PasswordQuestion(out, address)
 	password, err := term.ReadPassword(fd)
 	fmt.Fprintln(out)
 	if err != nil {

@@ -1,144 +1,144 @@
 <div align="center">
 <img src="images/logo.png" width="50%">
 <h1>GO-BOX</h1>
-<small><i>Tool to help you to bypass your Livebox or Funbox</i></small></br>
+<small><i>Replace your Livebox or your Funbox with your own router</i></small></br>
 
 ![GitHub all releases](https://img.shields.io/github/downloads/Stoufiler/GO-BOX/total?style=for-the-badge)
 </div>
 
-# Overview
-GO-BOX is an application written in GO that allows you to automatically generate commands to help you to bypass your Livebox or Funbox
+# What does it do?
+Your Livebox (Orange France) or your Funbox (Orange Poland) contains the settings of your fiber connection. GO-BOX reads them and tells you what to copy to use your own equipment instead: a LEOX GPON stick and a UniFi UDM PRO SE.
 
-This idea came to me while looking for how to replace my Livebox with my UDM SE.
+GO-BOX only **reads** the settings. It never changes anything in your box.
 
-I've spent so much time to find how to configure the SFP GPON and DHCP Options, so to learn GO and share to community I decided to create this simple app
+📖 **New to this? Follow the [step-by-step guide](https://stoufiler.github.io/isp/bypass-livebox/)**: it explains what to buy and what to do, from beginning to end.
 
-# Setup
-## Use binaries
-Download the [latest release](https://github.com/Stoufiler/GO-BOX/releases/latest) according to your OS, along with `checksums.txt`
+# Quick start
+**1. Download** the file for your computer from the [latest release](https://github.com/Stoufiler/GO-BOX/releases/latest), and extract it:
 
-```bash
-sha256sum --check --ignore-missing checksums.txt # macOS: shasum -a 256
-tar -xzf GO-BOX_Linux_x86_64.tar.gz
-./GO-BOX --help
+| Computer | File |
+|---|---|
+| Windows | `GO-BOX_Windows_x86_64.zip` |
+| Mac (Apple chip) | `GO-BOX_Darwin_arm64.tar.gz` |
+| Mac (Intel) | `GO-BOX_Darwin_x86_64.tar.gz` |
+| Linux | `GO-BOX_Linux_x86_64.tar.gz` |
+
+**2. Connect** your computer to your box, and open a terminal in the folder that contains GO-BOX.
+
+**3. Run** the command for your box:
+
+| | Livebox | Funbox |
+|---|---|---|
+| Windows | `.\GO-BOX.exe livebox` | `.\GO-BOX.exe funbox` |
+| Mac / Linux | `./GO-BOX livebox` | `./GO-BOX funbox` |
+
+**4. Type the password** of the administration page of your box (http://192.168.1.1). Nothing appears while you type, this is normal.
+
+**5. Follow the instructions** on the screen.
+
+# Example
+Do not copy these values: each box has its own.
+
 ```
+$ ./GO-BOX livebox
+Password of the box 192.168.1.1 (hidden while you type):
 
-Releases later than v0.1.8 are built by GitHub Actions. To check that a file comes from this repository, use the [GitHub CLI](https://cli.github.com/):
-```bash
-gh attestation verify GO-BOX_Linux_x86_64.tar.gz --repo Stoufiler/GO-BOX
-```
+✅ Connected to Livebox 5 (firmware XXXX)
 
-## Compile by yourself
-You need Go 1.26 or later
-```bash
-git clone https://github.com/Stoufiler/GO-BOX.git
-cd GO-BOX
-go build -o GO-BOX .
-./GO-BOX --help
-```
+===== 1. Configure the GPON stick =====
+Connect to the stick (telnet 192.168.100.1) and paste these lines:
 
-# Usage
-```bash
-NAME:
-   GO-BOX - CLI tool to fetch infos from Livebox/Funbox
-
-USAGE:
-   GO-BOX [global options] command [command options]
-
-COMMANDS:
-   livebox  Fetch infos from Livebox
-   funbox   Fetch infos from Funbox
-   help, h  Shows a list of commands or help for one command
-
-GLOBAL OPTIONS:
-   --ip string        IP address of box (use https://<ip> if the box requires HTTPS)
-   --password string  Password of box [$GOBOX_PASSWORD]
-   --insecure-tls     Accept the self-signed HTTPS certificate of the box
-   --debug            Print the responses of the box without their private values, to report a bug
-   --help, -h         show help
-   --version, -v      print the version
-```
-
-The password is asked interactively. For a script, set the `GOBOX_PASSWORD` environment variable. Avoid `--password`: the other users of the computer can see it, and it stays in the history of your shell.
-
-## Windows
-
-Open a powershell terminal or cmd and go to executable file
-```powershell
-.\GO-BOX.exe --ip 192.168.1.1 livebox
-```
-
-## Linux / MacOS
-
-Open a terminal and go to executable file
-```bash
-./GO-BOX --ip 192.168.1.1 livebox
-```
-
-## HTTPS
-Some firmwares redirect to HTTPS with a self-signed certificate. If you get a certificate error, and you are connected to your own network, add `--insecure-tls`:
-```bash
-./GO-BOX --ip https://192.168.1.1 --insecure-tls livebox
-```
-
-## Security
-- Most boxes only support HTTP: the password is then readable on your local network. Run GO-BOX from a computer connected directly to the box.
-- The password is only sent to the address given with `--ip`: GO-BOX ignores the proxy settings and refuses redirections to another host.
-- The output contains your connection credentials (DHCP option 90, or the PPPoE password), and the error messages can contain the serial number of the box. Redact them before you share it, for example in an issue.
-
-## Example
-Do not copy, because some values are redacted due to security/privacy reasons and each modem has its own unique values
-```bash
-./GO-BOX --ip 192.168.1.1 livebox
-Enter Password:
-
-✅ Successfully connected to Livebox 5 (firmware XXXX) ! ✅
-
-===========LEOX GPON COMMAND=============
-flash set GPON_SN SMBS031E9F7D
+flash set GPON_SN SMBSXXXXXXXX
 flash set PON_VENDOR_ID SMBS
 
-## Unplug fiber from Livebox and plug it into UDM and wait a minute ##
+===== 2. Identify the equipment of Orange (OLT) =====
+Move the fiber from the box to the stick and wait a minute. Then run this on the stick:
 
-Execute this command -> omcicli mib get 131
+omcicli mib get 131
 
-OLT VENDOR ID (HWTC, ALCL, ...) : ALCL
+Which OltVendorId does it display? (ALCL, HWTC... or Enter if you do not know): ALCL
 
-Execute this command -> flash set OMCC_VER 128
-flash set HW_HWVER SMBSSGLBF121
-flash set OMCI_SW_VER1 SAHEOFR046600
-flash set OMCI_SW_VER2 SAHEOFR045314
+Paste this on the stick:
+
+flash set OMCC_VER 128
+flash set HW_HWVER SMBSXXXXXXXX
+flash set OMCI_SW_VER1 SAHEOFRXXXXXX
+flash set OMCI_SW_VER2 SAHEOFRXXXXXX
 flash set OMCI_TM_OPT 0
 flash set OMCI_OLT_MODE 1
-=========================================
 
-==========UDM PRO SE SETTINGS============
+===== 3. Configure the UDM PRO SE =====
+In UniFi Network, open Settings > Internet and copy these values:
+
 NAME              : LEOX GPON
 VLAN ID           : 832
 MAC Address Clone : XX:XX:XX:XX:XX:XX
 DHCP OPTION 60    : sagem
 DHCP OPTION 77    : FSVDSL_livebox.Internet.softathome.Livebox5
-DHCP OPTION 90    : 00:00:00:00:00:00:00:00:00:00:00:1a:09:00:00:05:58:01:03:41:01:0D:66:74:69:2F:67:66:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX:XX
-DHCP CoS          : 6 (Requires Network App 7.4.X or later)
-=========================================
-```
-## Report a bug
-Run the same command with `--debug` and add the output to your issue. The debug lines hide the serial numbers, the addresses and the credentials, but the rest of the output does not: only copy the lines that start with `[debug]`.
-```bash
-./GO-BOX --ip 192.168.1.1 --debug livebox
+DHCP OPTION 90    : 00:00:00:00:00:00:00:00:00:00:00:1a:09:00:00:05:58:01:03:41:01:0D:XX:XX:XX:XX...
+DHCP CoS          : 6 (requires UniFi Network 7.4 or later)
 ```
 
-## Release a new version
-Push a tag: GitHub Actions builds the binaries and publishes the release.
+# It does not work?
+| Message or problem | What to do |
+|---|---|
+| `wrong password` | Use the password of the administration page of the box, not the one of the Wi-Fi |
+| `no answer from...` | Connect your computer to the box. If your box has another address, add it: `./GO-BOX --ip 192.168.1.254 livebox` |
+| `the box uses an unknown certificate` | Boxes create their own certificate. If you are connected to your own box, add `--insecure-tls` |
+| `This box has no built-in fiber modem` | Your fiber modem (ONT) is a separate device, as with the Livebox 4: only the settings of the router are displayed |
+| macOS refuses to open GO-BOX | Open System Settings > Privacy & Security and click "Open Anyway" |
+| The vendor of the OLT is unknown | [Open an issue](https://github.com/Stoufiler/GO-BOX/issues/new/choose) so that we can figure it out together! |
+
+Still stuck? [Open an issue](https://github.com/Stoufiler/GO-BOX/issues/new/choose) with the output of the same command with `--debug`:
+```bash
+./GO-BOX --debug livebox
+```
+Only copy the lines that start with `[debug]`: their private values are hidden. The rest of the output contains your serial number and your credentials.
+
+# Options
+Put them before the command, for example `./GO-BOX --ip 192.168.1.254 livebox`.
+
+| Option | Description |
+|---|---|
+| `--ip` | Address of the box, `192.168.1.1` by default. Use `https://192.168.1.1` if the box requires HTTPS |
+| `--insecure-tls` | Accept the certificate of the box, even if it is unknown |
+| `--debug` | Display the answers of the box without their private values |
+| `--password` | Password of the box. Not recommended: it stays in the history of the terminal, and the other users of the computer can see it. In a script, use the `GOBOX_PASSWORD` environment variable instead |
+
+# Security
+- The password is only sent to the box: GO-BOX ignores the proxies and refuses to be redirected to another device.
+- Over HTTP, the other devices of your network could read the password. If your box supports it, use `--ip https://192.168.1.1`.
+- Do not share the output: it identifies your Internet connection.
+- The releases later than v0.1.8 are signed by GitHub. To check a file, use the [GitHub CLI](https://cli.github.com/): `gh attestation verify GO-BOX_Linux_x86_64.tar.gz --repo Stoufiler/GO-BOX`
+
+# Development
+You need [Go](https://go.dev/dl/) 1.26 or later.
+```bash
+git clone https://github.com/Stoufiler/GO-BOX.git
+cd GO-BOX
+go build -o GO-BOX .
+go test ./...
+```
+
+```
+main.go              starts GO-BOX and displays the errors
+internal/cli         commands, options and questions to the user
+internal/box         connection to the box and reading of its settings
+internal/display     instructions displayed to the user
+internal/safetext    cleaning of the texts sent by the box
+```
+
+The tests use a simulated box (`internal/box/boxtest`), so you do not need a real one.
+
+To publish a release, push a tag. GitHub Actions does the rest:
 ```bash
 git tag v0.2.0
 git push origin v0.2.0
 ```
 
-## Contribution
-If you encounter any OLT Vendors that are unknown to us please open an issue so we can figure it out together!
+# Special thanks
+I had this idea while looking for how to replace my Livebox with my UDM SE. I spent so much time finding how to configure the GPON and the DHCP options that I decided to share this tool, and to learn Go at the same time.
 
-## Special thanks
-I would never have been able to have all this information without the help of the [lafibre.info](https://lafibre.info/remplacer-livebox/mise-en-route-leox-lxt-010h-d/) forum as well as [iMordo](https://github.com/iMord0)
+I would never have been able to have all this information without the help of the [lafibre.info](https://lafibre.info/remplacer-livebox/mise-en-route-leox-lxt-010h-d/) forum as well as [iMordo](https://github.com/iMord0).
 
-Thanks to them !
+Thanks to them!

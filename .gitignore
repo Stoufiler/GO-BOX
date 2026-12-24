@@ -1,4 +1,7 @@
-gobox
+/go-box
+/GO-BOX
+/gobox
+*.exe
 dist/
 .DS_Store
 .idea

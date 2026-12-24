@@ -1,0 +1,155 @@
+// Package display prints the instructions for the user.
+package display
+
+import (
+	"fmt"
+	"io"
+	"strconv"
+
+	"github.com/Stoufiler/go-box/internal/box"
+	"github.com/Stoufiler/go-box/internal/safetext"
+)
+
+const (
+	guideURL    = "https://stoufiler.github.io/isp/bypass-livebox/"
+	notReported = "(not given by the box)"
+
+	// defaultOMCCVersion suits most of the vendors.
+	defaultOMCCVersion = "128"
+)
+
+// omccVersions contains the OMCC_VER to use for each OltVendorId.
+var omccVersions = map[string]string{
+	"ALCL": "128",
+	"HWTC": "136",
+	"130":  "130", // Placeholder for your OLT Vendor ID
+}
+
+// Connected confirms the connection to the box.
+func Connected(out io.Writer, device box.Device) {
+	name := safetext.Clean(device.Model)
+	if name == "" {
+		name = "the box"
+	}
+	if firmware := safetext.Clean(device.Firmware); firmware != "" {
+		name += " (firmware " + firmware + ")"
+	}
+	fmt.Fprintf(out, "\n✅ Connected to %s\n", name)
+}
+
+// NoONT explains why there are no commands for the GPON stick.
+func NoONT(out io.Writer) {
+	title(out, "1. Configure the GPON stick")
+	fmt.Fprintln(out, "⚠️  This box has no built-in fiber modem (ONT), so GO-BOX cannot give you the commands.")
+}
+
+// ONTCommands prints the commands that give the identity of the box to the GPON
+// stick.
+func ONTCommands(out io.Writer, ont box.ONT) {
+	title(out, "1. Configure the GPON stick")
+	fmt.Fprintln(out, "Connect to the stick (telnet 192.168.100.1) and paste these lines:")
+	fmt.Fprintln(out)
+	flashSet(out, "GPON_SN", ont.SerialNumber)
+	flashSet(out, "PON_VENDOR_ID", ont.VendorID)
+}
+
+// OLTQuestion explains how to find the OltVendorId and asks for it.
+func OLTQuestion(out io.Writer) {
+	title(out, "2. Identify the equipment of Orange (OLT)")
+	fmt.Fprintln(out, "Move the fiber from the box to the stick and wait a minute. Then run this on the stick:")
+	fmt.Fprintln(out)
+	fmt.Fprintln(out, "omcicli mib get 131")
+	fmt.Fprintln(out)
+	fmt.Fprint(out, "Which OltVendorId does it display? (ALCL, HWTC... or Enter if you do not know): ")
+}
+
+// OLTCommands prints the commands that depend on the equipment of Orange.
+func OLTCommands(out io.Writer, oltVendorID string, ont box.ONT) {
+	omccVersion, known := omccVersions[oltVendorID]
+	fmt.Fprintln(out)
+	if known {
+		fmt.Fprintln(out, "Paste this on the stick:")
+	} else {
+		omccVersion = defaultOMCCVersion
+		fmt.Fprintln(out, "GO-BOX does not know this vendor. Paste this on the stick, it is the most common value:")
+	}
+	fmt.Fprintln(out)
+	flashSet(out, "OMCC_VER", omccVersion)
+
+	if oltVendorID != "ALCL" {
+		fmt.Fprintln(out)
+		fmt.Fprintln(out, "Only if the connection does not work at the end, also paste these lines:")
+		fmt.Fprintln(out)
+	}
+	flashSet(out, "HW_HWVER", ont.HardwareVersion)
+	flashSet(out, "OMCI_SW_VER1", ont.SoftwareVersion0)
+	flashSet(out, "OMCI_SW_VER2", ont.SoftwareVersion1)
+	flashSet(out, "OMCI_TM_OPT", "0")
+	flashSet(out, "OMCI_OLT_MODE", "1")
+}
+
+// LiveboxWAN prints the settings to copy in the router to replace a Livebox.
+func LiveboxWAN(out io.Writer, wan box.LiveboxWAN) {
+	routerTitle(out)
+	setting(out, "VLAN ID", vlan(wan.VLANID))
+	setting(out, "MAC Address Clone", wan.MACAddress)
+	setting(out, "DHCP OPTION 60", wan.DHCP.VendorClass)
+	setting(out, "DHCP OPTION 77", wan.DHCP.UserClass)
+	setting(out, "DHCP OPTION 90", wan.DHCP.Authentication)
+	setting(out, "DHCP CoS", "6 (requires UniFi Network 7.4 or later)")
+	conclusion(out)
+}
+
+// FunboxWAN prints the settings to copy in the router to replace a Funbox.
+func FunboxWAN(out io.Writer, wan box.FunboxWAN) {
+	routerTitle(out)
+	setting(out, "VLAN ID", vlan(wan.VLANID))
+	setting(out, "PPPoE Username", wan.PPPoE.Username)
+	setting(out, "PPPoE Password", wan.PPPoE.Password)
+	if wan.PPPoE.Password == "" {
+		fmt.Fprintln(out, "To get a password: https://www.orange.pl/moj-orange -> Ustawienia -> Zabezpieczenia -> Hasło do Neostrady -> Zmień hasło")
+	}
+	conclusion(out)
+}
+
+func title(out io.Writer, text string) {
+	fmt.Fprintf(out, "\n===== %s =====\n", text)
+}
+
+func routerTitle(out io.Writer) {
+	title(out, "3. Configure the UDM PRO SE")
+	fmt.Fprintln(out, "In UniFi Network, open Settings > Internet and copy these values:")
+	fmt.Fprintln(out)
+	setting(out, "NAME", "LEOX GPON")
+}
+
+func conclusion(out io.Writer) {
+	fmt.Fprintln(out)
+	fmt.Fprintln(out, "🔒 Keep these values private: they identify your Internet connection.")
+	fmt.Fprintln(out, "📖 Step-by-step guide: "+guideURL)
+}
+
+// setting prints a value to copy by hand.
+func setting(out io.Writer, name, value string) {
+	if value = safetext.Clean(value); value == "" {
+		value = notReported
+	}
+	fmt.Fprintf(out, "%-17s : %s\n", name, value)
+}
+
+// flashSet prints a command to paste in the root shell of the GPON stick. The
+// value may come from the box, so it is quoted if needed.
+func flashSet(out io.Writer, name, value string) {
+	if safetext.Clean(value) == "" {
+		fmt.Fprintf(out, "# %s: %s\n", name, notReported)
+		return
+	}
+	fmt.Fprintf(out, "flash set %s %s\n", name, safetext.ShellQuote(value))
+}
+
+func vlan(id int) string {
+	if id <= 0 {
+		return ""
+	}
+	return strconv.Itoa(id)
+}

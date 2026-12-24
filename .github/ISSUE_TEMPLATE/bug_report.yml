@@ -1,0 +1,31 @@
+name: GO-BOX does not work
+description: An error, a wrong value, or a box that is not supported
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for your help! Please check first that you use the [latest release](https://github.com/Stoufiler/GO-BOX/releases/latest).
+
+        **The best way to help the developers is to send them a report.** They do not have your model of box, so it shows them what yours answers. Connect your computer to your box and run:
+
+        | Windows | Mac / Linux |
+        |---|---|
+        | `.\GO-BOX.exe --debug` | `./GO-BOX --debug` |
+
+        Your serial numbers, addresses, user names and passwords are hidden from the report.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is the problem?
+      description: What did you do, what did you expect, and what happened? Do not paste the normal output of GO-BOX here, it contains your credentials.
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report
+      description: Paste here what `GO-BOX --debug` displays between the two lines. If GO-BOX does not start, write the error message instead.
+      render: text
+    validations:
+      required: true

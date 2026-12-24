@@ -129,3 +129,9 @@ func vlanText(id int) string {
 	}
 	return strconv.Itoa(id)
 }
+
+// ErrorText returns the text of an error on a single line. It may contain a
+// description sent by the box, so it is cleaned like any other value.
+func ErrorText(err error) string {
+	return printable(strings.ReplaceAll(err.Error(), "\n", "; "))
+}

@@ -93,3 +93,17 @@ func TestDisplayFunboxInfos(t *testing.T) {
 		}
 	}
 }
+
+func TestErrorTextIsPrintable(t *testing.T) {
+	client := newTestClient(t, map[string]string{
+		"NMC.getWANStatus": `{"errors":[{"error":1,"description":"\u001b[2J\u001b]0;title\u0007first","info":"a"},{"error":2,"description":"second","info":"b"}]}`,
+	})
+	_, err := GetMacAddress(t.Context(), client)
+	if err == nil {
+		t.Fatal("expected an error")
+	}
+	want := "could not get MAC address: Error: 1, Description: [2J]0;titlefirst, Info: a; Error: 2, Description: second, Info: b"
+	if got := ErrorText(err); got != want {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+}

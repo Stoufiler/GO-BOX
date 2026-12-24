@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/Stoufiler/go-box/api"
 	"github.com/Stoufiler/go-box/cli"
 )
 
@@ -12,7 +13,7 @@ var version = ""
 
 func main() {
 	if err := cli.Run(os.Args, version); err != nil {
-		fmt.Fprintln(os.Stderr, "Error:", err)
+		fmt.Fprintln(os.Stderr, "Error:", api.ErrorText(err))
 		os.Exit(1)
 	}
 }

@@ -13,6 +13,7 @@ import (
 const (
 	guideURL    = "https://stoufiler.github.io/isp/bypass-livebox/"
 	notReported = "(not given by the box)"
+	colorLegend = "👉 What you have to copy is in green."
 
 	// defaultOMCCVersion suits most of the vendors.
 	defaultOMCCVersion = "128"
@@ -25,6 +26,21 @@ var omccVersions = map[string]string{
 	"130":  "130", // Placeholder for your OLT Vendor ID
 }
 
+// PasswordQuestion asks for the password of the box.
+func PasswordQuestion(out io.Writer, address string) {
+	fmt.Fprintf(out, "%s %s (hidden while you type): ", paint(out, styleStrong, "Password of the box"), safetext.Clean(address))
+}
+
+// Reading asks to wait: a box may need several seconds to answer.
+func Reading(out io.Writer) {
+	fmt.Fprintln(out, "\n⏳ Reading the settings of the box, please wait...")
+}
+
+// Error prints an error, which may contain a text sent by the box.
+func Error(out io.Writer, err error) {
+	fmt.Fprintf(out, "\n%s\n", paint(out, styleError, "❌ "+safetext.Clean(err.Error())))
+}
+
 // Connected confirms the connection to the box.
 func Connected(out io.Writer, device box.Device) {
 	name := safetext.Clean(device.Model)
@@ -35,19 +51,22 @@ func Connected(out io.Writer, device box.Device) {
 		name += " (firmware " + firmware + ")"
 	}
 	fmt.Fprintf(out, "\n✅ Connected to %s\n", name)
+	if hasColors(out) {
+		fmt.Fprintln(out, paint(out, styleCopy, colorLegend))
+	}
 }
 
 // NoONT explains why there are no commands for the GPON stick.
 func NoONT(out io.Writer) {
 	title(out, "1. Configure the GPON stick")
-	fmt.Fprintln(out, "⚠️  This box has no built-in fiber modem (ONT), so GO-BOX cannot give you the commands.")
+	fmt.Fprintln(out, paint(out, styleWarning, "⚠️  This box has no built-in fiber modem (ONT), so GO-BOX cannot give you the commands."))
 }
 
 // ONTCommands prints the commands that give the identity of the box to the GPON
 // stick.
 func ONTCommands(out io.Writer, ont box.ONT) {
 	title(out, "1. Configure the GPON stick")
-	fmt.Fprintln(out, "Connect to the stick (telnet 192.168.100.1) and paste these lines:")
+	fmt.Fprintf(out, "Connect to the stick (%s) and paste these lines:\n", paint(out, styleCopy, "telnet 192.168.100.1"))
 	fmt.Fprintln(out)
 	flashSet(out, "GPON_SN", ont.SerialNumber)
 	flashSet(out, "PON_VENDOR_ID", ont.VendorID)
@@ -59,9 +78,9 @@ func OLTQuestion(out io.Writer) {
 	fmt.Fprintln(out, "Move the fiber from the box to the stick and wait a minute.")
 	fmt.Fprintln(out, "Then run this on the stick:")
 	fmt.Fprintln(out)
-	fmt.Fprintln(out, "omcicli mib get 131")
+	fmt.Fprintln(out, paint(out, styleCopy, "omcicli mib get 131"))
 	fmt.Fprintln(out)
-	fmt.Fprint(out, "Which OltVendorId does it display? (ALCL, HWTC... or Enter if you do not know): ")
+	fmt.Fprint(out, paint(out, styleStrong, "Which OltVendorId does it display?")+" (ALCL, HWTC... or Enter if you do not know): ")
 }
 
 // OLTCommands prints the commands that depend on the equipment of Orange.
@@ -72,14 +91,14 @@ func OLTCommands(out io.Writer, oltVendorID string, ont box.ONT) {
 		fmt.Fprintln(out, "Paste this on the stick:")
 	} else {
 		omccVersion = defaultOMCCVersion
-		fmt.Fprintln(out, "GO-BOX does not know this vendor. Paste this on the stick, it is the most common value:")
+		fmt.Fprintln(out, paint(out, styleWarning, "GO-BOX does not know this vendor.")+" Paste this on the stick, it is the most common value:")
 	}
 	fmt.Fprintln(out)
 	flashSet(out, "OMCC_VER", omccVersion)
 
 	if oltVendorID != "ALCL" {
 		fmt.Fprintln(out)
-		fmt.Fprintln(out, "Only if the connection does not work at the end, also paste these lines:")
+		fmt.Fprintln(out, paint(out, styleWarning, "Only if the connection does not work at the end")+", also paste these lines:")
 		fmt.Fprintln(out)
 	}
 	flashSet(out, "HW_HWVER", ont.HardwareVersion)
@@ -101,8 +120,8 @@ func LiveboxWAN(out io.Writer, wan box.LiveboxWAN) {
 	setting(out, "DHCP CoS", "6")
 
 	dhcpv6 := wan.DHCPv6()
-	fmt.Fprintln(out)
-	fmt.Fprintln(out, "Optional: once the Internet connection works, add IPv6 (requires UniFi OS 4.4 or later):")
+	title(out, "4. Optional: add IPv6")
+	fmt.Fprintln(out, paint(out, styleWarning, "Only once the Internet connection works")+", and with UniFi OS 4.4 or later, copy these values:")
 	fmt.Fprintln(out)
 	setting(out, "IPv6 Connection", "DHCPv6")
 	setting(out, "DHCP Client Option 1", dhcpv6.ClientID)
@@ -128,39 +147,40 @@ func FunboxWAN(out io.Writer, wan box.FunboxWAN) {
 }
 
 func title(out io.Writer, text string) {
-	fmt.Fprintf(out, "\n===== %s =====\n", text)
+	fmt.Fprintf(out, "\n%s\n", paint(out, styleTitle, "===== "+text+" ====="))
 }
 
 func routerTitle(out io.Writer) {
 	title(out, "3. Configure the UDM PRO SE")
-	fmt.Fprintln(out, "In UniFi Network, open Settings > Internet and choose the connection of the stick.")
-	fmt.Fprintln(out, "Set Advanced to Manual, then copy these values:")
+	fmt.Fprintf(out, "In UniFi Network, open %s and choose the connection of the stick.\n", paint(out, styleStrong, "Settings > Internet"))
+	fmt.Fprintf(out, "Set %s to %s, then copy these values:\n", paint(out, styleStrong, "Advanced"), paint(out, styleStrong, "Manual"))
 	fmt.Fprintln(out)
 	setting(out, "Name", "LEOX GPON")
 }
 
 func conclusion(out io.Writer) {
 	fmt.Fprintln(out)
-	fmt.Fprintln(out, "🔒 Keep these values private: they identify your Internet connection.")
-	fmt.Fprintln(out, "📖 Step-by-step guide: "+guideURL)
+	fmt.Fprintln(out, paint(out, styleWarning, "🔒 Keep these values private: they identify your Internet connection."))
+	fmt.Fprintln(out, "📖 Step-by-step guide: "+paint(out, styleLink, guideURL))
 }
 
 // setting prints a value to copy by hand.
 func setting(out io.Writer, name, value string) {
+	style := styleCopy
 	if value = safetext.Clean(value); value == "" {
-		value = notReported
+		style, value = styleWarning, notReported
 	}
-	fmt.Fprintf(out, "%-22s : %s\n", name, value)
+	fmt.Fprintf(out, "%-22s : %s\n", name, paint(out, style, value))
 }
 
 // flashSet prints a command to paste in the root shell of the GPON stick. The
 // value may come from the box, so it is quoted if needed.
 func flashSet(out io.Writer, name, value string) {
 	if safetext.Clean(value) == "" {
-		fmt.Fprintf(out, "# %s: %s\n", name, notReported)
+		fmt.Fprintln(out, paint(out, styleWarning, "# "+name+": "+notReported))
 		return
 	}
-	fmt.Fprintf(out, "flash set %s %s\n", name, safetext.ShellQuote(value))
+	fmt.Fprintln(out, paint(out, styleCopy, "flash set "+name+" "+safetext.ShellQuote(value)))
 }
 
 func vlan(id int) string {

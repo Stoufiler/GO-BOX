@@ -31,8 +31,8 @@ type Result struct{ Name, Text string }
 func Issue(out, help io.Writer, report IssueReport) {
 	line := strings.Repeat("-", 72)
 
-	fmt.Fprintln(help, "\nCopy everything between the two lines and paste it in a new issue:")
-	fmt.Fprintln(help, newIssueURL)
+	fmt.Fprintf(help, "\n%s between the two lines and paste it in a new issue:\n", paint(help, styleStrong, "Copy everything"))
+	fmt.Fprintln(help, paint(help, styleLink, newIssueURL))
 	fmt.Fprintln(help, "\n"+line)
 
 	setting(out, "GO-BOX", report.Version+" ("+report.System+")")
@@ -53,5 +53,5 @@ func Issue(out, help io.Writer, report IssueReport) {
 
 	fmt.Fprintln(help, line)
 	fmt.Fprintln(help, "\n🔒 Your serial numbers, addresses, user names and passwords are hidden.")
-	fmt.Fprintln(help, "Please read the text before you send it: an issue is public.")
+	fmt.Fprintln(help, paint(help, styleWarning, "Please read the text before you send it: an issue is public."))
 }

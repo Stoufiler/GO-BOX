@@ -101,7 +101,7 @@ func boxCommand(name, usage string, readWAN wanReader) *cli.Command {
 				return reportIssue(ctx, cmd)
 			}
 
-			in, out := cmd.Root().Reader, cmd.Root().Writer
+			in, out := cmd.Root().Reader, display.WithColors(cmd.Root().Writer)
 			options, err := connectionOptions(cmd)
 			if err != nil {
 				return err
@@ -148,18 +148,20 @@ func suggestIssue(err error) error {
 // connectionOptions returns the options given by the user. It asks for the
 // password if it is missing.
 func connectionOptions(cmd *cli.Command) (box.Options, error) {
+	errOut := display.WithColors(cmd.Root().ErrWriter)
 	options := box.Options{
 		Address:     cmd.String(flagIP),
 		Password:    cmd.String(flagPassword),
 		InsecureTLS: cmd.Bool(flagInsecureTLS),
 	}
 	if options.Password == "" {
-		password, err := askPassword(cmd.Root().ErrWriter, options.Address)
+		password, err := askPassword(errOut, options.Address)
 		if err != nil {
 			return box.Options{}, err
 		}
 		options.Password = password
 	}
+	display.Reading(errOut)
 	return options, nil
 }
 

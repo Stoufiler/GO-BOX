@@ -53,7 +53,7 @@ func reportIssue(ctx context.Context, cmd *cli.Command) error {
 		addResult("Funbox settings", err)
 	}
 
-	display.Issue(cmd.Root().Writer, cmd.Root().ErrWriter, report)
+	display.Issue(cmd.Root().Writer, display.WithColors(cmd.Root().ErrWriter), report)
 	return nil
 }
 

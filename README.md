@@ -3,7 +3,7 @@
 <h1>GO-BOX</h1>
 <small><i>Tool to help you to bypass your Livebox or Funbox</i></small></br>
 
-![GitHub all releases](https://img.shields.io/github/downloads/StephanGR/GO-BOX/total?style=for-the-badge)
+![GitHub all releases](https://img.shields.io/github/downloads/Stoufiler/GO-BOX/total?style=for-the-badge)
 </div>
 
 # Overview
@@ -15,20 +15,21 @@ I've spent so much time to find how to configure the SFP GPON and DHCP Options, 
 
 # Setup
 ## Use binaries
-Download latest release according to your OS
+Download the [latest release](https://github.com/Stoufiler/GO-BOX/releases/latest) according to your OS, along with `checksums.txt`
 
 ```bash
-tar -xvcf GO-BOX_Linux_x86_64.tar.gz
-cd GO-BOX_Linux_x86_64
-./gobox
+sha256sum --check --ignore-missing checksums.txt # macOS: shasum -a 256
+tar -xzf GO-BOX_Linux_x86_64.tar.gz
+./GO-BOX --help
 ```
 
 ## Compile by yourself
+You need Go 1.26 or later
 ```bash
 git clone https://github.com/Stoufiler/GO-BOX.git
 cd GO-BOX
-go build .
-./GO-BOX
+go build -o GO-BOX .
+./GO-BOX --help
 ```
 
 # Usage
@@ -45,29 +46,46 @@ COMMANDS:
    help, h  Shows a list of commands or help for one command
 
 GLOBAL OPTIONS:
-   --ip value        IP address of box
-   --password value  Password of box
-   --help, -h        show help
+   --ip string        IP address of box (use https://<ip> if the box requires HTTPS)
+   --password string  Password of box [$GOBOX_PASSWORD]
+   --insecure-tls     Accept the self-signed HTTPS certificate of the box
+   --help, -h         show help
+   --version, -v      print the version
 ```
+
+The password is asked interactively. For a script, set the `GOBOX_PASSWORD` environment variable. Avoid `--password`: the other users of the computer can see it, and it stays in the history of your shell.
 
 ## Windows
 
 Open a powershell terminal or cmd and go to executable file
 ```powershell
-.\GO_BOX.exe --ip 192.168.1.1 --password xxxx livebox
+.\GO-BOX.exe --ip 192.168.1.1 livebox
 ```
 
 ## Linux / MacOS
 
 Open a terminal and go to executable file
 ```bash
-./GO-BOX --ip 192.168.1.1 --password xxxx livebox
+./GO-BOX --ip 192.168.1.1 livebox
 ```
+
+## HTTPS
+Some firmwares redirect to HTTPS with a self-signed certificate. If you get a certificate error, and you are connected to your own network, add `--insecure-tls`:
+```bash
+./GO-BOX --ip https://192.168.1.1 --insecure-tls livebox
+```
+
+## Security
+- Most boxes only support HTTP: the password is then readable on your local network. Run GO-BOX from a computer connected directly to the box.
+- The password is only sent to the address given with `--ip`: GO-BOX ignores the proxy settings and refuses redirections to another host.
+- The output contains your connection credentials (DHCP option 90, or the PPPoE password). Redact them before you share it, for example in an issue.
+
 ## Example
 Do not copy, because some values are redacted due to security/privacy reasons and each modem has its own unique values
 ```bash
-./GO-BOX --ip 192.168.1.1 --password xxxx livebox
-Password : 
+./GO-BOX --ip 192.168.1.1 livebox
+Enter Password:
+
 ✅ Successfully connected to Livebox ! ✅
 
 ===========LEOX GPON COMMAND=============

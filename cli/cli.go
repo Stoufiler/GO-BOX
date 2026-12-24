@@ -1,46 +1,40 @@
+// Package cli defines the command line interface of GO-BOX.
 package cli
 
 import (
-	"log"
-	"os"
+	"context"
+	"runtime/debug"
 
 	"github.com/Stoufiler/go-box/commands"
-	"github.com/Stoufiler/go-box/utils"
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 )
 
-func Run() {
-	app := &cli.App{
-		Name:  "GO-BOX",
-		Usage: "CLI tool to fetch infos from Livebox/Funbox",
-		Flags: []cli.Flag{
-			&cli.StringFlag{
-				Name:     "ip",
-				Usage:    "IP address of box",
-				Required: true,
-			},
-			&cli.StringFlag{
-				Name:  "password",
-				Usage: "Password of box",
-			},
-		},
-		Before: func(ctx *cli.Context) error {
-			if ctx.String("password") == "" {
-				password, err := utils.GetPassword()
-				if err != nil {
-					return err
-				}
-				return ctx.Set("password", password)
-			}
-			return nil
-		},
+// Run parses the arguments and executes the requested command.
+func Run(args []string, version string) error {
+	return newApp(version).Run(context.Background(), args)
+}
+
+func newApp(version string) *cli.Command {
+	return &cli.Command{
+		Name:    "GO-BOX",
+		Usage:   "CLI tool to fetch infos from Livebox/Funbox",
+		Version: resolveVersion(version),
+		Flags:   commands.Flags(),
 		Commands: []*cli.Command{
 			commands.LiveboxCommand(),
 			commands.FunboxCommand(),
 		},
 	}
+}
 
-	if err := app.Run(os.Args); err != nil {
-		log.Fatal(err)
+// resolveVersion falls back to the version recorded by the Go toolchain when
+// the binary was not built by GoReleaser.
+func resolveVersion(version string) string {
+	if version != "" {
+		return version
 	}
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
+		return info.Main.Version
+	}
+	return "unknown"
 }

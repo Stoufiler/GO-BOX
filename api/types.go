@@ -1,81 +1,18 @@
 package api
 
-type FunboxValues struct {
-	Result struct {
-		Status struct {
-			Ppp struct {
-				PppData struct {
-					Username string `json:"Username"`
-				} `json:"ppp_data"`
-			} `json:"ppp"`
-			Vlan struct {
-				GvlanData struct {
-					Vlanid int `json:"VLANID"`
-				} `json:"gvlan_data"`
-			} `json:"vlan"`
-			Gpon struct {
-				Veip0 struct {
-					SerialNumber        string `json:"SerialNumber"`
-					HardwareVersion     string `json:"HardwareVersion"`
-					ONTSoftwareVersion0 string `json:"ONTSoftwareVersion0"`
-					ONTSoftwareVersion1 string `json:"ONTSoftwareVersion1"`
-				} `json:"veip0"`
-			} `json:"gpon"`
-		} `json:"status"`
-	} `json:"result"`
+// PPPInfo holds the PPPoE credentials.
+type PPPInfo struct {
+	Username string `json:"Username"`
+	Password string `json:"Password"`
 }
 
-type Ont struct {
-	Status struct {
-		Gpon struct {
-			Veip0 struct {
-				SerialNumber        string `json:"SerialNumber"`
-				VendorID            string `json:"VendorId"`
-				HardwareVersion     string `json:"HardwareVersion"`
-				ONTSoftwareVersion0 string `json:"ONTSoftwareVersion0"`
-				ONTSoftwareVersion1 string `json:"ONTSoftwareVersion1"`
-			} `json:"veip0"`
-		} `json:"gpon"`
-	} `json:"status"`
-}
-
-type MacAddress struct {
-	Data struct {
-		MACAddress string `json:"MACAddress"`
-	} `json:"data"`
-}
-
-type VlanInternet struct {
-	Status int `json:"status"`
-}
-
-type DHCP struct {
-	Status struct {
-		Dhcp struct {
-			DhcpData struct {
-				SentOption struct {
-					Num60 struct {
-						Value string `json:"Value"`
-					} `json:"60"`
-					Num77 struct {
-						Value string `json:"Value"`
-					} `json:"77"`
-					Num90 struct {
-						Value string `json:"Value"`
-					} `json:"90"`
-				} `json:"SentOption"`
-			} `json:"dhcp_data"`
-		} `json:"dhcp"`
-	} `json:"status"`
-}
-
-type OltVendor struct {
-	Status struct {
-		Classp []struct {
-			Meid       int    `json:"MEId"`
-			Attributes string `json:"Attributes"`
-		} `json:"classp"`
-	} `json:"status"`
+// OntInfo holds the identity of the ONT of the box.
+type OntInfo struct {
+	SerialNumber        string `json:"SerialNumber"`
+	VendorID            string `json:"VendorId"`
+	HardwareVersion     string `json:"HardwareVersion"`
+	ONTSoftwareVersion0 string `json:"ONTSoftwareVersion0"`
+	ONTSoftwareVersion1 string `json:"ONTSoftwareVersion1"`
 }
 
 // DHCPInfo holds the DHCP options.
@@ -83,4 +20,44 @@ type DHCPInfo struct {
 	Option60 string
 	Option77 string
 	Option90 string
+}
+
+type pppResponse struct {
+	Status PPPInfo `json:"status"`
+}
+
+type ontResponse struct {
+	Status struct {
+		Gpon struct {
+			Veip0 OntInfo `json:"veip0"`
+		} `json:"gpon"`
+	} `json:"status"`
+}
+
+type macAddressResponse struct {
+	Data struct {
+		MACAddress string `json:"MACAddress"`
+	} `json:"data"`
+}
+
+type vlanResponse struct {
+	Status int `json:"status"`
+}
+
+type dhcpOption struct {
+	Value string `json:"Value"`
+}
+
+type dhcpResponse struct {
+	Status struct {
+		Dhcp struct {
+			DhcpData struct {
+				SentOption struct {
+					Num60 dhcpOption `json:"60"`
+					Num77 dhcpOption `json:"77"`
+					Num90 dhcpOption `json:"90"`
+				} `json:"SentOption"`
+			} `json:"dhcp_data"`
+		} `json:"dhcp"`
+	} `json:"status"`
 }

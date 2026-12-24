@@ -1,9 +1,18 @@
 package main
 
 import (
+	"fmt"
+	"os"
+
 	"github.com/Stoufiler/go-box/cli"
 )
 
+// version is set at build time by GoReleaser.
+var version = ""
+
 func main() {
-	cli.Run()
+	if err := cli.Run(os.Args, version); err != nil {
+		fmt.Fprintln(os.Stderr, "Error:", err)
+		os.Exit(1)
+	}
 }

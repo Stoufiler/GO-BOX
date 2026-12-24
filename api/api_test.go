@@ -24,7 +24,7 @@ func newTestClient(t *testing.T, responses map[string]string) *livebox.Client {
 	box := httptest.NewServer(boxHandler(responses))
 	t.Cleanup(box.Close)
 
-	client, err := NewClient(box.URL, "secret", false)
+	client, err := NewClient(Options{Address: box.URL, Password: "secret"})
 	if err != nil {
 		t.Fatal(err)
 	}

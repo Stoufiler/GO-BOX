@@ -37,7 +37,7 @@ func runAction(t *testing.T, action boxAction, gpon string) string {
 	}))
 	defer box.Close()
 
-	client, err := api.NewClient(box.URL, "secret", false)
+	client, err := api.NewClient(api.Options{Address: box.URL, Password: "secret"})
 	if err != nil {
 		t.Fatal(err)
 	}

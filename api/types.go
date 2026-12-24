@@ -1,5 +1,11 @@
 package api
 
+// DeviceInfo describes the box.
+type DeviceInfo struct {
+	Model    string `json:"ProductClass"`
+	Firmware string `json:"SoftwareVersion"`
+}
+
 // PPPInfo holds the PPPoE credentials.
 type PPPInfo struct {
 	Username string `json:"Username"`
@@ -20,6 +26,10 @@ type DHCPInfo struct {
 	Option60 string
 	Option77 string
 	Option90 string
+}
+
+type deviceResponse struct {
+	Status DeviceInfo `json:"status"`
 }
 
 type pppResponse struct {

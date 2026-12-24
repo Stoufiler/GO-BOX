@@ -24,6 +24,19 @@ var oltVendorIDMap = map[string]string{
 // shellSafe matches the values that a shell does not interpret.
 var shellSafe = regexp.MustCompile(`^[A-Za-z0-9._:/@%+=,-]+$`)
 
+// DisplayConnection confirms the connection to the box. The device is optional.
+func DisplayConnection(out io.Writer, name string, device *DeviceInfo) {
+	if device != nil {
+		if model := printable(device.Model); model != "" {
+			name = model
+		}
+		if firmware := printable(device.Firmware); firmware != "" {
+			name += " (firmware " + firmware + ")"
+		}
+	}
+	fmt.Fprintf(out, "\n✅ Successfully connected to %s ! ✅\n", name)
+}
+
 // DisplayGponCommands prints the commands to run on the GPON SFP module. It asks
 // for the OLT vendor ID, which is only known once the fiber is plugged into it.
 func DisplayGponCommands(in io.Reader, out io.Writer, ont *OntInfo) {
@@ -51,13 +64,14 @@ func printOMCC(out io.Writer, oltVendorID string, ont *OntInfo) {
 	}
 	fmt.Fprintln(out, "Execute this command -> flash set OMCC_VER "+id)
 
-	if oltVendorID == "ALCL" {
-		printFlashSet(out, "HW_HWVER", ont.HardwareVersion)
-		printFlashSet(out, "OMCI_SW_VER1", ont.ONTSoftwareVersion0)
-		printFlashSet(out, "OMCI_SW_VER2", ont.ONTSoftwareVersion1)
-		printFlashSet(out, "OMCI_TM_OPT", "0")
-		printFlashSet(out, "OMCI_OLT_MODE", "1")
+	if oltVendorID != "ALCL" {
+		fmt.Fprintln(out, "## Only if the connection does not come up, also try these commands ##")
 	}
+	printFlashSet(out, "HW_HWVER", ont.HardwareVersion)
+	printFlashSet(out, "OMCI_SW_VER1", ont.ONTSoftwareVersion0)
+	printFlashSet(out, "OMCI_SW_VER2", ont.ONTSoftwareVersion1)
+	printFlashSet(out, "OMCI_TM_OPT", "0")
+	printFlashSet(out, "OMCI_OLT_MODE", "1")
 }
 
 // DisplayUDMInfos prints the settings of the WAN interface of the UDM.

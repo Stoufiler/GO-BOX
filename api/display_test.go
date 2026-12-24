@@ -1,6 +1,7 @@
 package api
 
 import (
+	"os/exec"
 	"strings"
 	"testing"
 )
@@ -14,10 +15,12 @@ func gponOutput(input string, ont *OntInfo) string {
 func TestDisplayGponCommands(t *testing.T) {
 	ont := &OntInfo{SerialNumber: "SMBS031E9F7D", VendorID: "SMBS", HardwareVersion: "HW", ONTSoftwareVersion0: "V0", ONTSoftwareVersion1: "V1"}
 
+	const optional = "## Only if the connection does not come up, also try these commands ##\nflash set HW_HWVER HW\n"
+
 	for input, test := range map[string]struct{ want, dontWant string }{
-		" alcl \n": {want: "flash set OMCC_VER 128\nflash set HW_HWVER HW\nflash set OMCI_SW_VER1 V0\nflash set OMCI_SW_VER2 V1\nflash set OMCI_TM_OPT 0\nflash set OMCI_OLT_MODE 1\n", dontWant: "Unknown"},
-		"HWTC\n":   {want: "flash set OMCC_VER 136\n", dontWant: "HW_HWVER"},
-		"XXXX\n":   {want: "Unknown OLT VENDOR ID, defaulting to 128\nExecute this command -> flash set OMCC_VER 128\n", dontWant: "HW_HWVER"},
+		" alcl \n": {want: "flash set OMCC_VER 128\nflash set HW_HWVER HW\nflash set OMCI_SW_VER1 V0\nflash set OMCI_SW_VER2 V1\nflash set OMCI_TM_OPT 0\nflash set OMCI_OLT_MODE 1\n", dontWant: "Only if"},
+		"HWTC\n":   {want: "flash set OMCC_VER 136\n" + optional, dontWant: "Unknown"},
+		"XXXX\n":   {want: "Unknown OLT VENDOR ID, defaulting to 128\nExecute this command -> flash set OMCC_VER 128\n" + optional, dontWant: "136"},
 		"":         {want: "flash set GPON_SN SMBS031E9F7D\nflash set PON_VENDOR_ID SMBS\n", dontWant: "OMCC_VER"},
 	} {
 		got := gponOutput(input, ont)
@@ -105,5 +108,34 @@ func TestErrorTextIsPrintable(t *testing.T) {
 	want := "could not get MAC address: Error: 1, Description: [2J]0;titlefirst, Info: a; Error: 2, Description: second, Info: b"
 	if got := ErrorText(err); got != want {
 		t.Errorf("got  %q\nwant %q", got, want)
+	}
+}
+
+func TestDisplayConnection(t *testing.T) {
+	for want, device := range map[string]*DeviceInfo{
+		"connected to livebox !":                            nil,
+		"connected to livebox (firmware 1.2) !":             {Firmware: "1.2"},
+		"connected to Livebox Nautilus !":                   {Model: "Livebox Nautilus"},
+		"connected to Livebox Nautilus[2J (firmware 1.2) !": {Model: "Livebox Nautilus\x1b[2J", Firmware: "1.2"},
+	} {
+		var out strings.Builder
+		DisplayConnection(&out, "livebox", device)
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("%q not found in %q", want, out.String())
+		}
+	}
+}
+
+// Check the quoting with a real shell.
+func TestShellQuote(t *testing.T) {
+	sh, err := exec.LookPath("sh")
+	if err != nil {
+		t.Skip("no shell on this system")
+	}
+	for _, value := range []string{"abc", "a b", "a'b", "''", `a"b\c`, "$(echo x)", "`echo x`", "a;b|c&d>e<f", "$HOME", "*", "~", "#a", "!a", "é"} {
+		out, err := exec.CommandContext(t.Context(), sh, "-c", "printf %s "+shellQuote(value)).Output() // #nosec G204 -- this is the purpose of the test
+		if err != nil || string(out) != value {
+			t.Errorf("the shell reads %q as %q (error: %v)", value, out, err)
+		}
 	}
 }

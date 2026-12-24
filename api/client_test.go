@@ -42,7 +42,7 @@ var wanStatus = map[string]string{
 
 func checkConnection(t *testing.T, address, password string, insecureTLS bool) error {
 	t.Helper()
-	client, err := NewClient(address, password, insecureTLS)
+	client, err := NewClient(Options{Address: address, Password: password, InsecureTLS: insecureTLS})
 	if err != nil {
 		t.Fatalf("NewClient(%q): %v", address, err)
 	}
@@ -116,8 +116,8 @@ func TestPasswordIsNotSentToAnotherHost(t *testing.T) {
 }
 
 func TestHTTPClientIgnoresProxy(t *testing.T) {
-	client := newHTTPClient(false)
-	if client.Transport.(*http.Transport).Proxy != nil {
+	client := newHTTPClient(false, nil)
+	if client.Transport.(*boxTransport).base.(*http.Transport).Proxy != nil {
 		t.Error("the requests to the box must not go through a proxy")
 	}
 	if client.Timeout == 0 {

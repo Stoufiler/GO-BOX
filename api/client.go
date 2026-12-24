@@ -6,6 +6,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/netip"
 	"net/url"
@@ -17,18 +18,31 @@ import (
 
 const requestTimeout = 30 * time.Second
 
-// NewClient creates a new Livebox API client. The address is an IP address or a
-// host name, optionally with a port and an http:// or https:// scheme.
-func NewClient(address, password string, insecureTLS bool) (*livebox.Client, error) {
-	baseURL, err := parseAddress(address)
+// Options are the options of NewClient.
+type Options struct {
+	// Address is an IP address or a host name, optionally with a port and an
+	// http:// or https:// scheme.
+	Address string
+	// Password is the admin password of the box.
+	Password string
+	// InsecureTLS disables the verification of the certificate of the box.
+	InsecureTLS bool
+	// Debug receives the responses of the box, without their private values. It
+	// is optional.
+	Debug io.Writer
+}
+
+// NewClient creates a new Livebox API client.
+func NewClient(options Options) (*livebox.Client, error) {
+	baseURL, err := parseAddress(options.Address)
 	if err != nil {
 		return nil, err
 	}
 
 	client, err := livebox.NewClient(
-		password,
+		options.Password,
 		livebox.WithAddress(baseURL),
-		livebox.WithHTTPClient(newHTTPClient(insecureTLS)),
+		livebox.WithHTTPClient(newHTTPClient(options.InsecureTLS, options.Debug)),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create client: %w", err)
@@ -50,7 +64,7 @@ func CheckConnection(ctx context.Context, client *livebox.Client) error {
 // newHTTPClient returns an HTTP client that only ever talks to the box: the
 // requests contain the admin password, so they must not go through a proxy nor
 // follow a redirection to another host.
-func newHTTPClient(insecureTLS bool) *http.Client {
+func newHTTPClient(insecureTLS bool, debug io.Writer) *http.Client {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.Proxy = nil
 	transport.TLSClientConfig = &tls.Config{
@@ -59,7 +73,7 @@ func newHTTPClient(insecureTLS bool) *http.Client {
 	}
 
 	return &http.Client{
-		Transport:     transport,
+		Transport:     &boxTransport{base: transport, debug: debug},
 		Timeout:       requestTimeout,
 		CheckRedirect: checkRedirect,
 	}

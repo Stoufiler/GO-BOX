@@ -19,6 +19,15 @@ const objectNotFoundErrorCode response.ErrorCode = 196618
 // ErrNoOnt is returned when the box has no built-in ONT.
 var ErrNoOnt = errors.New("this box has no built-in ONT")
 
+// GetDeviceInfo fetches the model and the firmware version of the box.
+func GetDeviceInfo(ctx context.Context, client *livebox.Client) (*DeviceInfo, error) {
+	var device deviceResponse
+	if err := client.Request(ctx, request.New("DeviceInfo", "get", nil), &device); err != nil {
+		return nil, fmt.Errorf("could not get device infos: %w", err)
+	}
+	return &device.Status, nil
+}
+
 // GetPPPInfos fetches the PPPoE credentials. They come from "NMC.get" because the
 // "ppp" MIB does not contain the password.
 func GetPPPInfos(ctx context.Context, client *livebox.Client) (*PPPInfo, error) {

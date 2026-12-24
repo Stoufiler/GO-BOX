@@ -16,6 +16,7 @@ const (
 	flagIP          = "ip"
 	flagPassword    = "password"
 	flagInsecureTLS = "insecure-tls"
+	flagDebug       = "debug"
 
 	passwordEnvVar = "GOBOX_PASSWORD" // #nosec G101 -- name of a variable, not a credential
 )
@@ -41,6 +42,10 @@ func Flags() []cli.Flag {
 			Name:  flagInsecureTLS,
 			Usage: "Accept the self-signed HTTPS certificate of the box",
 		},
+		&cli.BoolFlag{
+			Name:  flagDebug,
+			Usage: "Print the responses of the box without their private values, to report a bug",
+		},
 	}
 }
 
@@ -57,7 +62,15 @@ func createBoxCommand(name, usage string, action boxAction) *cli.Command {
 				}
 			}
 
-			client, err := api.NewClient(cmd.String(flagIP), password, cmd.Bool(flagInsecureTLS))
+			options := api.Options{
+				Address:     cmd.String(flagIP),
+				Password:    password,
+				InsecureTLS: cmd.Bool(flagInsecureTLS),
+			}
+			if cmd.Bool(flagDebug) {
+				options.Debug = os.Stderr
+			}
+			client, err := api.NewClient(options)
 			if err != nil {
 				return err
 			}
@@ -67,7 +80,13 @@ func createBoxCommand(name, usage string, action boxAction) *cli.Command {
 			if err := api.CheckConnection(ctx, client); err != nil {
 				return fmt.Errorf("could not connect to %s: %w", name, err)
 			}
-			fmt.Printf("\n✅ Successfully connected to %s ! ✅\n", name)
+
+			// The model is only informative: ignore the boxes that do not send it.
+			device, err := api.GetDeviceInfo(ctx, client)
+			if err != nil {
+				device = nil
+			}
+			api.DisplayConnection(os.Stdout, name, device)
 
 			if err := action(ctx, client, os.Stdin, os.Stdout); err != nil {
 				return fmt.Errorf("%s command failed: %w", name, err)

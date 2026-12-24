@@ -23,6 +23,11 @@ tar -xzf GO-BOX_Linux_x86_64.tar.gz
 ./GO-BOX --help
 ```
 
+Releases later than v0.1.8 are built by GitHub Actions. To check that a file comes from this repository, use the [GitHub CLI](https://cli.github.com/):
+```bash
+gh attestation verify GO-BOX_Linux_x86_64.tar.gz --repo Stoufiler/GO-BOX
+```
+
 ## Compile by yourself
 You need Go 1.26 or later
 ```bash
@@ -49,6 +54,7 @@ GLOBAL OPTIONS:
    --ip string        IP address of box (use https://<ip> if the box requires HTTPS)
    --password string  Password of box [$GOBOX_PASSWORD]
    --insecure-tls     Accept the self-signed HTTPS certificate of the box
+   --debug            Print the responses of the box without their private values, to report a bug
    --help, -h         show help
    --version, -v      print the version
 ```
@@ -86,7 +92,7 @@ Do not copy, because some values are redacted due to security/privacy reasons an
 ./GO-BOX --ip 192.168.1.1 livebox
 Enter Password:
 
-✅ Successfully connected to Livebox ! ✅
+✅ Successfully connected to Livebox 5 (firmware XXXX) ! ✅
 
 ===========LEOX GPON COMMAND=============
 flash set GPON_SN SMBS031E9F7D
@@ -116,6 +122,19 @@ DHCP OPTION 90    : 00:00:00:00:00:00:00:00:00:00:00:1a:09:00:00:05:58:01:03:41:
 DHCP CoS          : 6 (Requires Network App 7.4.X or later)
 =========================================
 ```
+## Report a bug
+Run the same command with `--debug` and add the output to your issue. The debug lines hide the serial numbers, the addresses and the credentials, but the rest of the output does not: only copy the lines that start with `[debug]`.
+```bash
+./GO-BOX --ip 192.168.1.1 --debug livebox
+```
+
+## Release a new version
+Push a tag: GitHub Actions builds the binaries and publishes the release.
+```bash
+git tag v0.2.0
+git push origin v0.2.0
+```
+
 ## Contribution
 If you encounter any OLT Vendors that are unknown to us please open an issue so we can figure it out together!
 

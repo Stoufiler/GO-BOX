@@ -77,22 +77,6 @@ func TestNothingIsDisplayedBeforeEverythingIsRead(t *testing.T) {
 	}
 }
 
-func TestDebugIsSeparateFromTheInstructions(t *testing.T) {
-	address := startBox(t, boxtest.Livebox())
-	stdout, stderr, err := run(t, "", "--ip", address, "--debug", "livebox")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if strings.Contains(stdout, "[debug]") {
-		t.Errorf("unexpected debug lines in:\n%s", stdout)
-	}
-	for line := range strings.Lines(stderr) {
-		if !strings.HasPrefix(line, "[debug]") {
-			t.Errorf("unexpected line %q", line)
-		}
-	}
-}
-
 func TestHelpDoesNotLeakThePassword(t *testing.T) {
 	t.Setenv(passwordVariable, "hunter2")
 

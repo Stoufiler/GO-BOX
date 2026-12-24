@@ -5,7 +5,6 @@ import (
 	"context"
 	"crypto/tls"
 	"fmt"
-	"io"
 	"net/http"
 	"net/netip"
 	"net/url"
@@ -30,9 +29,8 @@ type Options struct {
 	Password string
 	// InsecureTLS accepts any HTTPS certificate.
 	InsecureTLS bool
-	// Debug receives the responses of the box, without their private values. It
-	// is optional.
-	Debug io.Writer
+	// Record is called after each exchange with the box. It is optional.
+	Record func(Exchange)
 }
 
 // Client is a connection to a box.
@@ -50,7 +48,7 @@ func Connect(ctx context.Context, options Options) (*Client, error) {
 	api, err := livebox.NewClient(
 		options.Password,
 		livebox.WithAddress(baseURL),
-		livebox.WithHTTPClient(newHTTPClient(options.InsecureTLS, options.Debug)),
+		livebox.WithHTTPClient(newHTTPClient(options.InsecureTLS, options.Record)),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("could not create the client: %w", err)
@@ -74,7 +72,7 @@ func call[T any](ctx context.Context, c *Client, service, method string, paramet
 // newHTTPClient returns an HTTP client that only talks to the box: the requests
 // contain the password, so they must not go through a proxy nor follow a
 // redirection to another host.
-func newHTTPClient(insecureTLS bool, debug io.Writer) *http.Client {
+func newHTTPClient(insecureTLS bool, record func(Exchange)) *http.Client {
 	base := http.DefaultTransport.(*http.Transport).Clone()
 	base.Proxy = nil
 	base.TLSClientConfig = &tls.Config{
@@ -83,7 +81,7 @@ func newHTTPClient(insecureTLS bool, debug io.Writer) *http.Client {
 	}
 
 	return &http.Client{
-		Transport:     &transport{base: base, debug: debug},
+		Transport:     &transport{base: base, record: record},
 		Timeout:       requestTimeout,
 		CheckRedirect: checkRedirect,
 	}
@@ -93,14 +91,14 @@ func checkRedirect(req *http.Request, via []*http.Request) error {
 	first, last := via[0], via[len(via)-1]
 	switch {
 	case len(via) >= 5:
-		return &redirectError{"the box redirects too many times"}
+		return &redirectError{reason: "the box redirects too many times"}
 	case !strings.EqualFold(req.URL.Hostname(), first.URL.Hostname()):
-		return &redirectError{fmt.Sprintf("the box redirects to another device (%s): the password was not sent to it", req.URL.Host)}
+		return &redirectError{"the box redirects to another device", fmt.Sprintf(" (%s): the password was not sent to it", req.URL.Host)}
 	case last.URL.Scheme == "https" && req.URL.Scheme != "https":
-		return &redirectError{"the box redirects from HTTPS to HTTP, which is not secure"}
+		return &redirectError{"the box redirects from HTTPS to HTTP", ", which is not secure"}
 	case req.Method != first.Method:
 		// 301, 302 and 303 drop the body of the request.
-		return &redirectError{fmt.Sprintf("the box uses another address: try again with --ip %s://%s", req.URL.Scheme, req.URL.Host)}
+		return &redirectError{"the box uses another address", fmt.Sprintf(": try again with --ip %s://%s", req.URL.Scheme, req.URL.Host)}
 	}
 	return nil
 }
@@ -120,7 +118,7 @@ func parseAddress(address string) (string, error) {
 		(u.Scheme != "http" && u.Scheme != "https") ||
 		u.Hostname() == "" || u.User != nil ||
 		strings.Trim(u.Path, "/") != "" || u.RawQuery != "" || u.Fragment != "" {
-		return "", fmt.Errorf("%q is not a valid address: use something like %s or https://%s", address, DefaultAddress, DefaultAddress)
+		return "", &addressError{address}
 	}
 	return u.Scheme + "://" + u.Host, nil
 }

@@ -13,53 +13,62 @@ import (
 // maxResponseSize is far above the size of any response of a box.
 const maxResponseSize = 10 << 20
 
-// transport limits the size of the responses and, if debug is set, logs them.
+// Exchange is a request sent to the box and its answer, without the private
+// values.
+type Exchange struct {
+	Request string
+	Answer  string
+}
+
+// transport limits the size of the responses and, if record is set, records the
+// exchanges with the box.
 type transport struct {
-	base  http.RoundTripper
-	debug io.Writer
+	base   http.RoundTripper
+	record func(Exchange)
 }
 
 func (t *transport) RoundTrip(req *http.Request) (*http.Response, error) {
-	if t.debug != nil {
-		fmt.Fprintf(t.debug, "[debug] > %s %s %s\n", req.Method, safetext.Clean(req.URL.String()), requestName(req))
+	res, body, err := t.send(req)
+	if t.record != nil {
+		exchange := Exchange{Request: describeRequest(req), Answer: "no answer"}
+		if err == nil {
+			exchange.Answer = fmt.Sprintf("%d %s", res.StatusCode, describeBody(body))
+		}
+		t.record(exchange)
 	}
-
-	res, err := t.base.RoundTrip(req)
 	if err != nil {
 		return nil, err
+	}
+	res.Body = io.NopCloser(bytes.NewReader(body))
+	return res, nil
+}
+
+func (t *transport) send(req *http.Request) (*http.Response, []byte, error) {
+	res, err := t.base.RoundTrip(req)
+	if err != nil {
+		return nil, nil, err
 	}
 	defer func() { _ = res.Body.Close() }()
 
 	body, err := io.ReadAll(io.LimitReader(res.Body, maxResponseSize+1))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if len(body) > maxResponseSize {
-		return nil, fmt.Errorf("the response is larger than %d bytes", maxResponseSize)
+		return nil, nil, fmt.Errorf("the response is larger than %d bytes", maxResponseSize)
 	}
-	res.Body = io.NopCloser(bytes.NewReader(body))
-
-	if t.debug != nil {
-		fmt.Fprintf(t.debug, "[debug] < %d %s\n", res.StatusCode, describeBody(body))
-	}
-	return res, nil
+	return res, body, nil
 }
 
-// requestName returns the name of the called method, without its parameters
-// because they contain the password during the login.
-func requestName(req *http.Request) string {
-	if req.GetBody == nil {
-		return ""
-	}
-	body, err := req.GetBody()
-	if err != nil {
-		return ""
-	}
-	defer func() { _ = body.Close() }()
-
+// describeRequest returns the name of the called method. It does not contain the
+// parameters, because the password is one of them during the login.
+func describeRequest(req *http.Request) string {
 	var call struct{ Service, Method string }
-	if err := json.NewDecoder(body).Decode(&call); err != nil {
-		return ""
+	if req.GetBody != nil {
+		if body, err := req.GetBody(); err == nil {
+			defer func() { _ = body.Close() }()
+			_ = json.NewDecoder(body).Decode(&call) // An empty name is enough if it fails.
+		}
 	}
-	return call.Service + "." + call.Method
+	return safetext.Clean(fmt.Sprintf("%s %s.%s", req.URL.Scheme, call.Service, call.Method))
 }

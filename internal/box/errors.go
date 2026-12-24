@@ -18,10 +18,18 @@ var ErrNoONT = errors.New("this box has no built-in fiber modem (ONT)")
 // objectNotFound is sent by the box when the object does not exist on this model.
 const objectNotFound response.ErrorCode = 196618
 
-// redirectError explains why a redirection is refused.
-type redirectError struct{ reason string }
+// addressError is returned when the user gives an invalid address.
+type addressError struct{ address string }
 
-func (e *redirectError) Error() string { return e.reason }
+func (e *addressError) Error() string {
+	return fmt.Sprintf("%q is not a valid address: use something like %s or https://%s", e.address, DefaultAddress, DefaultAddress)
+}
+
+// redirectError explains why a redirection is refused. The details may contain
+// the address of a device, the reason does not.
+type redirectError struct{ reason, details string }
+
+func (e *redirectError) Error() string { return e.reason + e.details }
 
 // explainConnectionError tells the user what to do when the connection fails.
 func explainConnectionError(err error, baseURL string) error {
@@ -42,7 +50,7 @@ func explainConnectionError(err error, baseURL string) error {
 	case errors.As(err, &dnsErr), errors.As(err, &networkErr), errors.As(err, &urlErr) && urlErr.Timeout():
 		return fmt.Errorf("no answer from %s: check that this computer is connected to the box, or give the address of the box with --ip (details: %w)", baseURL, err)
 	default:
-		return fmt.Errorf("unexpected answer from %s: check that it is a Livebox or a Funbox, or try again with --debug (details: %w)", baseURL, err)
+		return fmt.Errorf("unexpected answer from %s: check that it is a Livebox or a Funbox, or get help with GO-BOX --debug (details: %w)", baseURL, err)
 	}
 }
 

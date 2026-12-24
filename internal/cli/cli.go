@@ -56,8 +56,9 @@ func New(version string) *cli.Command {
 				Usage: "accept the certificate of the box, even if it is unknown",
 			},
 			&cli.BoolFlag{
-				Name:  flagDebug,
-				Usage: "display the answers of the box without their private values, to report a bug",
+				Name:    flagDebug,
+				Aliases: []string{"issue"},
+				Usage:   "GO-BOX does not work? display a report without your personal data, to send in an issue",
 			},
 		},
 		Commands: []*cli.Command{
@@ -65,9 +66,12 @@ func New(version string) *cli.Command {
 			boxCommand("funbox", "display the settings of a Funbox (Orange Poland)", readFunbox),
 		},
 		// Used when there is no command, or when it does not exist.
-		Action: func(_ context.Context, cmd *cli.Command) error {
+		Action: func(ctx context.Context, cmd *cli.Command) error {
 			if name := cmd.Args().First(); name != "" {
 				return fmt.Errorf("the command %q does not exist: use livebox or funbox", name)
+			}
+			if cmd.Bool(flagDebug) {
+				return reportIssue(ctx, cmd)
 			}
 			return cli.ShowRootCommandHelp(cmd)
 		},
@@ -93,11 +97,18 @@ func boxCommand(name, usage string, readWAN wanReader) *cli.Command {
 		Name:  name,
 		Usage: usage,
 		Action: func(ctx context.Context, cmd *cli.Command) error {
-			in, out := cmd.Root().Reader, cmd.Root().Writer
+			if cmd.Bool(flagDebug) {
+				return reportIssue(ctx, cmd)
+			}
 
-			client, err := connect(ctx, cmd)
+			in, out := cmd.Root().Reader, cmd.Root().Writer
+			options, err := connectionOptions(cmd)
 			if err != nil {
 				return err
+			}
+			client, err := box.Connect(ctx, options)
+			if err != nil {
+				return fmt.Errorf("could not connect to the box: %w", err)
 			}
 
 			// Read everything before displaying the instructions: the user
@@ -108,11 +119,11 @@ func boxCommand(name, usage string, readWAN wanReader) *cli.Command {
 			}
 			ont, ontErr := client.ONT(ctx)
 			if ontErr != nil && !errors.Is(ontErr, box.ErrNoONT) {
-				return ontErr
+				return suggestIssue(ontErr)
 			}
 			displayWAN, err := readWAN(ctx, client)
 			if err != nil {
-				return err
+				return suggestIssue(err)
 			}
 
 			display.Connected(out, device)
@@ -129,28 +140,27 @@ func boxCommand(name, usage string, readWAN wanReader) *cli.Command {
 	}
 }
 
-func connect(ctx context.Context, cmd *cli.Command) (*box.Client, error) {
+// suggestIssue is for the errors that the user cannot fix.
+func suggestIssue(err error) error {
+	return fmt.Errorf("%w. Get help with GO-BOX --debug", err)
+}
+
+// connectionOptions returns the options given by the user. It asks for the
+// password if it is missing.
+func connectionOptions(cmd *cli.Command) (box.Options, error) {
 	options := box.Options{
 		Address:     cmd.String(flagIP),
 		Password:    cmd.String(flagPassword),
 		InsecureTLS: cmd.Bool(flagInsecureTLS),
 	}
-	if cmd.Bool(flagDebug) {
-		options.Debug = cmd.Root().ErrWriter
-	}
 	if options.Password == "" {
 		password, err := askPassword(cmd.Root().ErrWriter, options.Address)
 		if err != nil {
-			return nil, err
+			return box.Options{}, err
 		}
 		options.Password = password
 	}
-
-	client, err := box.Connect(ctx, options)
-	if err != nil {
-		return nil, fmt.Errorf("could not connect to the box: %w", err)
-	}
-	return client, nil
+	return options, nil
 }
 
 // readOLTVendorID reads the answer of the user. It is empty if there is none.

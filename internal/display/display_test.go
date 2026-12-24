@@ -96,7 +96,7 @@ func TestLiveboxWAN(t *testing.T) {
 		"DHCP Client Option 1   : 00:03:00:01:58:00:00:00:00:A0\n",
 		"DHCP Client Option 11  : 001a\n",
 		"DHCP Client Option 15  : "+notReported+"\n",
-		"DHCP Client Option 16  : "+notReported+"\n",
+		"DHCP Client Option 16  : 0000040E0005736167656D1B5B324A\n",
 		"DHCPv6 CoS             : 6\n",
 		"Prefix Delegation Size : 56\n",
 		guideURL,

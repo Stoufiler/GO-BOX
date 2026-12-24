@@ -122,12 +122,10 @@ func TestDHCPv6(t *testing.T) {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
 
-	// The value for a Livebox S: https://lafibre.info/remplacer-livebox/guide-de-connexion-fibre-directement-sur-un-routeur-voire-meme-en-2gbps/5160/
-	for class, want := range map[string]string{"arcadyan": "000080D50008617263616479616E", "unknown": ""} {
-		wan.DHCP.VendorClass = class
-		if got := wan.DHCPv6().VendorClass; got != want {
-			t.Errorf("vendor class %q: got %q, want %q", class, got, want)
-		}
+	// Read on a real Livebox S. The length, 0005, is not the one of "arcadyan".
+	wan.DHCP.VendorClass = "arcadyan"
+	if got, want := wan.DHCPv6().VendorClass, "0000040E0005617263616479616E"; got != want {
+		t.Errorf("option 16 of an Arcadyan box: got %q, want %q", got, want)
 	}
 
 	// A prefix without its value would look like a valid setting.

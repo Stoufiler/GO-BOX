@@ -34,7 +34,19 @@ GO-BOX only **reads** the settings. It never changes anything in your box.
 
 **4. Type the password** of the administration page of your box (http://192.168.1.1). Nothing appears while you type, this is normal.
 
-**5. Follow the instructions** on the screen.
+**5. Follow the instructions** on the screen. What you have to copy is in green.
+
+# Get help from an AI
+An AI assistant can guide you step by step: what to plug, how long to wait, and what to check. Copy this into the one that you use:
+
+```text
+Read https://raw.githubusercontent.com/Stoufiler/GO-BOX/main/skills/replace-livebox/SKILL.md
+and guide me, one step at a time, to replace my Livebox.
+```
+
+With an assistant that supports skills, like Claude Code, install it with `npx skills add Stoufiler/GO-BOX`.
+
+Never give it your password or the values that GO-BOX displays: it does not need them.
 
 # Example
 Do not copy these values: each box has its own.
@@ -43,7 +55,10 @@ Do not copy these values: each box has its own.
 $ ./GO-BOX livebox
 Password of the box 192.168.1.1 (hidden while you type):
 
+⏳ Reading the settings of the box, please wait...
+
 ✅ Connected to Livebox 5 (firmware XXXX)
+👉 What you have to copy is in green.
 
 ===== 1. Configure the GPON stick =====
 Connect to the stick (telnet 192.168.100.1) and paste these lines:
@@ -81,7 +96,8 @@ DHCP Client Option 77  : FSVDSL_livebox.Internet.softathome.Livebox5
 DHCP Client Option 90  : 00:00:00:00:00:00:00:00:00:00:00:1a:09:00:00:05:58:01:03:41:01:0D:XX:XX:XX:XX...
 DHCP CoS               : 6
 
-Optional: once the Internet connection works, add IPv6 (requires UniFi OS 4.4 or later):
+===== 4. Optional: add IPv6 =====
+Only once the Internet connection works, and with UniFi OS 4.4 or later, copy these values:
 
 IPv6 Connection        : DHCPv6
 DHCP Client Option 1   : 00:03:00:01:XX:XX:XX:XX:XX:XX

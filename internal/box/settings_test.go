@@ -102,3 +102,36 @@ func TestDecodeUserClass(t *testing.T) {
 		}
 	}
 }
+
+// The expected values are the ones of the guides to replace a Livebox:
+// https://github.com/fgero/dhcpv6-mod/blob/main/docs/UNIFI_OS_4_4.md
+// https://docs.opnsense.org/manual/how-tos/orange_fr_fttp.html
+func TestDHCPv6(t *testing.T) {
+	wan := LiveboxWAN{MACAddress: "58:00:00:00:00:A0", DHCP: DHCPOptions{
+		VendorClass:    "sagem",
+		UserClass:      "FSVDSL_livebox.Internet.softathome.Livebox6",
+		Authentication: "00:00:1a:09",
+	}}
+	want := DHCPv6Options{
+		ClientID:       "00:03:00:01:58:00:00:00:00:A0",
+		Authentication: "00001a09",
+		UserClass:      "FSVDSL_livebox.Internet.softathome.Livebox6",
+		VendorClass:    "0000040E0005736167656D",
+	}
+	if got := wan.DHCPv6(); got != want {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+
+	// The value for a Livebox S: https://lafibre.info/remplacer-livebox/guide-de-connexion-fibre-directement-sur-un-routeur-voire-meme-en-2gbps/5160/
+	for class, want := range map[string]string{"arcadyan": "000080D50008617263616479616E", "unknown": ""} {
+		wan.DHCP.VendorClass = class
+		if got := wan.DHCPv6().VendorClass; got != want {
+			t.Errorf("vendor class %q: got %q, want %q", class, got, want)
+		}
+	}
+
+	// A prefix without its value would look like a valid setting.
+	if got := (LiveboxWAN{}).DHCPv6(); got != (DHCPv6Options{}) {
+		t.Errorf("got %+v without any setting from the box", got)
+	}
+}

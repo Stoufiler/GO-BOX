@@ -21,6 +21,46 @@ type DHCPOptions struct {
 	Authentication string
 }
 
+// DHCPv6Options are the options that Orange France expects to give an IPv6
+// prefix, written as UniFi expects them.
+type DHCPv6Options struct {
+	// ClientID is the option 1.
+	ClientID string
+	// Authentication is the option 11, as bytes without separator.
+	Authentication string
+	// UserClass is the option 15.
+	UserClass string
+	// VendorClass is the option 16, as bytes without separator.
+	VendorClass string
+}
+
+// enterpriseNumbers contains the number of the manufacturers of the Liveboxes, by
+// vendor class: https://www.iana.org/assignments/enterprise-numbers
+var enterpriseNumbers = map[string]uint32{
+	"sagem":    1038,
+	"arcadyan": 32981,
+}
+
+// DHCPv6 converts the settings of the IPv4 connection: the options have the same
+// content, but another format. An option stays empty if the box did not give the
+// value it comes from, or if the manufacturer is unknown.
+func (w LiveboxWAN) DHCPv6() DHCPv6Options {
+	options := DHCPv6Options{
+		Authentication: strings.ReplaceAll(w.DHCP.Authentication, ":", ""),
+		UserClass:      w.DHCP.UserClass,
+	}
+	if w.MACAddress != "" {
+		// Type of identifier (3, a link-layer address), then type of hardware
+		// (1, Ethernet): RFC 8415, section 11.4.
+		options.ClientID = "00:03:00:01:" + w.MACAddress
+	}
+	if class := w.DHCP.VendorClass; enterpriseNumbers[class] != 0 {
+		// Enterprise number, then length of the text: RFC 8415, section 21.16.
+		options.VendorClass = fmt.Sprintf("%08X%04X%X", enterpriseNumbers[class], len(class), class)
+	}
+	return options
+}
+
 func (c *Client) dhcpOptions(ctx context.Context) (DHCPOptions, error) {
 	type option struct {
 		Value string `json:"Value"`

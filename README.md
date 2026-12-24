@@ -52,7 +52,8 @@ flash set GPON_SN SMBSXXXXXXXX
 flash set PON_VENDOR_ID SMBS
 
 ===== 2. Identify the equipment of Orange (OLT) =====
-Move the fiber from the box to the stick and wait a minute. Then run this on the stick:
+Move the fiber from the box to the stick and wait a minute.
+Then run this on the stick:
 
 omcicli mib get 131
 
@@ -68,16 +69,30 @@ flash set OMCI_TM_OPT 0
 flash set OMCI_OLT_MODE 1
 
 ===== 3. Configure the UDM PRO SE =====
-In UniFi Network, open Settings > Internet and copy these values:
+In UniFi Network, open Settings > Internet and choose the connection of the stick.
+Set Advanced to Manual, then copy these values:
 
-NAME              : LEOX GPON
-VLAN ID           : 832
-MAC Address Clone : XX:XX:XX:XX:XX:XX
-DHCP OPTION 60    : sagem
-DHCP OPTION 77    : FSVDSL_livebox.Internet.softathome.Livebox5
-DHCP OPTION 90    : 00:00:00:00:00:00:00:00:00:00:00:1a:09:00:00:05:58:01:03:41:01:0D:XX:XX:XX:XX...
-DHCP CoS          : 6 (requires UniFi Network 7.4 or later)
+Name                   : LEOX GPON
+VLAN ID                : 832
+MAC Address Clone      : XX:XX:XX:XX:XX:XX
+IPv4 Connection        : DHCP
+DHCP Client Option 60  : sagem
+DHCP Client Option 77  : FSVDSL_livebox.Internet.softathome.Livebox5
+DHCP Client Option 90  : 00:00:00:00:00:00:00:00:00:00:00:1a:09:00:00:05:58:01:03:41:01:0D:XX:XX:XX:XX...
+DHCP CoS               : 6
+
+Optional: once the Internet connection works, add IPv6 (requires UniFi OS 4.4 or later):
+
+IPv6 Connection        : DHCPv6
+DHCP Client Option 1   : 00:03:00:01:XX:XX:XX:XX:XX:XX
+DHCP Client Option 11  : 00000000000000000000001a0900000558010341010DXXXXXXXX...
+DHCP Client Option 15  : FSVDSL_livebox.Internet.softathome.Livebox5
+DHCP Client Option 16  : 0000040E0005736167656D
+DHCPv6 CoS             : 6
+Prefix Delegation Size : 56
 ```
+
+The names are the ones of UniFi Network. You need version 7.4 or later, and UniFi OS 4.4 or later for IPv6 (Livebox only).
 
 # It does not work?
 | Message or problem | What to do |
@@ -86,6 +101,7 @@ DHCP CoS          : 6 (requires UniFi Network 7.4 or later)
 | `no answer from...` | Connect your computer to the box. If your box has another address, add it: `./GO-BOX --ip 192.168.1.254 livebox` |
 | `the box uses an unknown certificate` | Boxes create their own certificate. If you are connected to your own box, add `--insecure-tls` |
 | `This box has no built-in fiber modem` | Your fiber modem (ONT) is a separate device, as with the Livebox 4: only the settings of the router are displayed |
+| The option 77 starts with `2` | This is a mistake of the versions before 0.2.0: the value must start with `FSVDSL` |
 | macOS refuses to open GO-BOX | Open System Settings > Privacy & Security and click "Open Anyway" |
 | The vendor of the OLT is unknown | [Open an issue](https://github.com/Stoufiler/GO-BOX/issues/new/choose) so that we can figure it out together! |
 

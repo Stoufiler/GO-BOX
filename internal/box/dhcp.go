@@ -34,16 +34,15 @@ type DHCPv6Options struct {
 	VendorClass string
 }
 
-// enterpriseNumbers contains the number of the manufacturers of the Liveboxes, by
-// vendor class: https://www.iana.org/assignments/enterprise-numbers
-var enterpriseNumbers = map[string]uint32{
-	"sagem":    1038,
-	"arcadyan": 32981,
-}
+// vendorClassPrefix is the start of the option 16: the enterprise number of
+// Sagemcom, 1038, then the length of "sagem", 5. A Livebox S of Arcadyan sends
+// exactly the same start before "arcadyan", although the number and the length are
+// not the right ones. GO-BOX copies what the box sends, because Orange accepts it.
+const vendorClassPrefix = "0000040E0005"
 
 // DHCPv6 converts the settings of the IPv4 connection: the options have the same
 // content, but another format. An option stays empty if the box did not give the
-// value it comes from, or if the manufacturer is unknown.
+// value it comes from.
 func (w LiveboxWAN) DHCPv6() DHCPv6Options {
 	options := DHCPv6Options{
 		Authentication: strings.ReplaceAll(w.DHCP.Authentication, ":", ""),
@@ -54,9 +53,8 @@ func (w LiveboxWAN) DHCPv6() DHCPv6Options {
 		// (1, Ethernet): RFC 8415, section 11.4.
 		options.ClientID = "00:03:00:01:" + w.MACAddress
 	}
-	if class := w.DHCP.VendorClass; enterpriseNumbers[class] != 0 {
-		// Enterprise number, then length of the text: RFC 8415, section 21.16.
-		options.VendorClass = fmt.Sprintf("%08X%04X%X", enterpriseNumbers[class], len(class), class)
+	if class := w.DHCP.VendorClass; class != "" {
+		options.VendorClass = fmt.Sprintf("%s%X", vendorClassPrefix, class)
 	}
 	return options
 }

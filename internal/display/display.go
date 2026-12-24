@@ -56,7 +56,8 @@ func ONTCommands(out io.Writer, ont box.ONT) {
 // OLTQuestion explains how to find the OltVendorId and asks for it.
 func OLTQuestion(out io.Writer) {
 	title(out, "2. Identify the equipment of Orange (OLT)")
-	fmt.Fprintln(out, "Move the fiber from the box to the stick and wait a minute. Then run this on the stick:")
+	fmt.Fprintln(out, "Move the fiber from the box to the stick and wait a minute.")
+	fmt.Fprintln(out, "Then run this on the stick:")
 	fmt.Fprintln(out)
 	fmt.Fprintln(out, "omcicli mib get 131")
 	fmt.Fprintln(out)
@@ -93,10 +94,23 @@ func LiveboxWAN(out io.Writer, wan box.LiveboxWAN) {
 	routerTitle(out)
 	setting(out, "VLAN ID", vlan(wan.VLANID))
 	setting(out, "MAC Address Clone", wan.MACAddress)
-	setting(out, "DHCP OPTION 60", wan.DHCP.VendorClass)
-	setting(out, "DHCP OPTION 77", wan.DHCP.UserClass)
-	setting(out, "DHCP OPTION 90", wan.DHCP.Authentication)
-	setting(out, "DHCP CoS", "6 (requires UniFi Network 7.4 or later)")
+	setting(out, "IPv4 Connection", "DHCP")
+	setting(out, "DHCP Client Option 60", wan.DHCP.VendorClass)
+	setting(out, "DHCP Client Option 77", wan.DHCP.UserClass)
+	setting(out, "DHCP Client Option 90", wan.DHCP.Authentication)
+	setting(out, "DHCP CoS", "6")
+
+	dhcpv6 := wan.DHCPv6()
+	fmt.Fprintln(out)
+	fmt.Fprintln(out, "Optional: once the Internet connection works, add IPv6 (requires UniFi OS 4.4 or later):")
+	fmt.Fprintln(out)
+	setting(out, "IPv6 Connection", "DHCPv6")
+	setting(out, "DHCP Client Option 1", dhcpv6.ClientID)
+	setting(out, "DHCP Client Option 11", dhcpv6.Authentication)
+	setting(out, "DHCP Client Option 15", dhcpv6.UserClass)
+	setting(out, "DHCP Client Option 16", dhcpv6.VendorClass)
+	setting(out, "DHCPv6 CoS", "6")
+	setting(out, "Prefix Delegation Size", "56")
 	conclusion(out)
 }
 
@@ -104,6 +118,7 @@ func LiveboxWAN(out io.Writer, wan box.LiveboxWAN) {
 func FunboxWAN(out io.Writer, wan box.FunboxWAN) {
 	routerTitle(out)
 	setting(out, "VLAN ID", vlan(wan.VLANID))
+	setting(out, "IPv4 Connection", "PPPoE")
 	setting(out, "PPPoE Username", wan.PPPoE.Username)
 	setting(out, "PPPoE Password", wan.PPPoE.Password)
 	if wan.PPPoE.Password == "" {
@@ -118,9 +133,10 @@ func title(out io.Writer, text string) {
 
 func routerTitle(out io.Writer) {
 	title(out, "3. Configure the UDM PRO SE")
-	fmt.Fprintln(out, "In UniFi Network, open Settings > Internet and copy these values:")
+	fmt.Fprintln(out, "In UniFi Network, open Settings > Internet and choose the connection of the stick.")
+	fmt.Fprintln(out, "Set Advanced to Manual, then copy these values:")
 	fmt.Fprintln(out)
-	setting(out, "NAME", "LEOX GPON")
+	setting(out, "Name", "LEOX GPON")
 }
 
 func conclusion(out io.Writer) {
@@ -134,7 +150,7 @@ func setting(out io.Writer, name, value string) {
 	if value = safetext.Clean(value); value == "" {
 		value = notReported
 	}
-	fmt.Fprintf(out, "%-17s : %s\n", name, value)
+	fmt.Fprintf(out, "%-22s : %s\n", name, value)
 }
 
 // flashSet prints a command to paste in the root shell of the GPON stick. The

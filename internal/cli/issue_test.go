@@ -16,9 +16,9 @@ func TestIssue(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, want := range []string{
-			"GO-BOX            : test (", "Address           : HTTP, other address", "Box               : Livebox 5", "Firmware          : 1.2.3",
-			"Connection        : OK", "Fiber modem (ONT) : OK", "Funbox settings   : OK",
-			"Livebox settings  : could not decode the DHCP option 90",
+			"GO-BOX                 : test (", "Address                : HTTP, other address", "Box                    : Livebox 5", "Firmware               : 1.2.3",
+			"Connection             : OK", "Fiber modem (ONT)      : OK", "Funbox settings        : OK",
+			"Livebox settings       : could not decode the DHCP option 90",
 			"> http NMC.getWANStatus\n< 200 {",
 		} {
 			if !strings.Contains(report, want) {
@@ -45,7 +45,7 @@ func TestIssueWhenTheConnectionFails(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(report, "Connection        : wrong password") || !strings.Contains(report, "< 401") || strings.Contains(report, "wrong-one") {
+	if !strings.Contains(report, "Connection             : wrong password") || !strings.Contains(report, "< 401") || strings.Contains(report, "wrong-one") {
 		t.Errorf("unexpected report:\n%s", report)
 	}
 }

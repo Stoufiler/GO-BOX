@@ -30,8 +30,8 @@ func startBox(t *testing.T, responses boxtest.Responses) (address string) {
 func TestCommands(t *testing.T) {
 	const (
 		noONT   = "This box has no built-in fiber modem"
-		dhcp    = "DHCP OPTION 77    : abc"
-		pppoe   = "PPPoE Password    : s3cr3t"
+		dhcp    = "DHCP Client Option 77  : abc"
+		pppoe   = "PPPoE Password         : s3cr3t"
 		gpon    = "flash set GPON_SN SMBS031E9F7D"
 		omcc    = "flash set OMCC_VER 136"
 		missing = "# GPON_SN: (not given by the box)"

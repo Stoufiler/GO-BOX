@@ -84,13 +84,21 @@ func TestLiveboxWAN(t *testing.T) {
 		LiveboxWAN(out, box.LiveboxWAN{VLANID: 832, MACAddress: "58:00:00:00:00:A0", DHCP: box.DHCPOptions{VendorClass: "sagem\x1b[2J", Authentication: "00:1a"}})
 	})
 	wantOutput(t, got,
-		"NAME              : LEOX GPON\n",
-		"VLAN ID           : 832\n",
-		"MAC Address Clone : 58:00:00:00:00:A0\n",
-		"DHCP OPTION 60    : sagem[2J\n",
-		"DHCP OPTION 77    : "+notReported+"\n",
-		"DHCP OPTION 90    : 00:1a\n",
-		"DHCP CoS          : 6",
+		"Name                   : LEOX GPON\n",
+		"VLAN ID                : 832\n",
+		"MAC Address Clone      : 58:00:00:00:00:A0\n",
+		"IPv4 Connection        : DHCP\n",
+		"DHCP Client Option 60  : sagem[2J\n",
+		"DHCP Client Option 77  : "+notReported+"\n",
+		"DHCP Client Option 90  : 00:1a\n",
+		"DHCP CoS               : 6\n",
+		"IPv6 Connection        : DHCPv6\n",
+		"DHCP Client Option 1   : 00:03:00:01:58:00:00:00:00:A0\n",
+		"DHCP Client Option 11  : 001a\n",
+		"DHCP Client Option 15  : "+notReported+"\n",
+		"DHCP Client Option 16  : "+notReported+"\n",
+		"DHCPv6 CoS             : 6\n",
+		"Prefix Delegation Size : 56\n",
 		guideURL,
 	)
 }
@@ -101,11 +109,14 @@ func TestFunboxWAN(t *testing.T) {
 	got := output(func(out io.Writer) {
 		FunboxWAN(out, box.FunboxWAN{VLANID: 35, PPPoE: box.PPPoE{Username: "user", Password: "pass word"}})
 	})
-	wantOutput(t, got, "VLAN ID           : 35\nPPPoE Username    : user\nPPPoE Password    : pass word\n")
+	wantOutput(t, got, "VLAN ID                : 35\nIPv4 Connection        : PPPoE\nPPPoE Username         : user\nPPPoE Password         : pass word\n")
 	if strings.Contains(got, help) {
 		t.Errorf("unexpected help in:\n%s", got)
 	}
 
 	got = output(func(out io.Writer) { FunboxWAN(out, box.FunboxWAN{}) })
-	wantOutput(t, got, "VLAN ID           : "+notReported+"\n", "PPPoE Password    : "+notReported+"\n", help)
+	wantOutput(t, got, "VLAN ID                : "+notReported+"\n", "PPPoE Password         : "+notReported+"\n", help)
+	if strings.Contains(got, "IPv6") {
+		t.Errorf("unexpected IPv6 settings, they are the ones of Orange France:\n%s", got)
+	}
 }

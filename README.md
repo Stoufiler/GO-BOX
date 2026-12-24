@@ -78,7 +78,7 @@ Some firmwares redirect to HTTPS with a self-signed certificate. If you get a ce
 ## Security
 - Most boxes only support HTTP: the password is then readable on your local network. Run GO-BOX from a computer connected directly to the box.
 - The password is only sent to the address given with `--ip`: GO-BOX ignores the proxy settings and refuses redirections to another host.
-- The output contains your connection credentials (DHCP option 90, or the PPPoE password). Redact them before you share it, for example in an issue.
+- The output contains your connection credentials (DHCP option 90, or the PPPoE password), and the error messages can contain the serial number of the box. Redact them before you share it, for example in an issue.
 
 ## Example
 Do not copy, because some values are redacted due to security/privacy reasons and each modem has its own unique values

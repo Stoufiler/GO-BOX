@@ -48,11 +48,12 @@ The identity of the stick is also on the administration page of the box, in the 
 
 Start with what does not need to move a cable:
 
-1. **Settings of UniFi**, on the connection of port 10: VLAN ID of GO-BOX (`832` in France), cloned MAC address, DHCP CoS `6`, and the options 60, 77 and 90. The option 77 starts with `FSVDSL`: remove a `2` or a `+` before it. The option 90 is long: they compare its last characters with GO-BOX. A private address, like `172.16.152.14`, points to these settings: the stick works, since Orange answers through it.
-2. **State of the stick**, which `GO-BOX stick` only reaches in port 11: unplug the fiber, move the stick to port 11, plug the fiber back, wait 90 seconds, and run `GO-BOX stick`. Without `O5`, see [State of the stick](#state-of-the-stick).
-3. **Complete identity**, while the stick is in port 11: the lines of the section above, if they were not pasted. Then `reboot`, check `O5`, and go back to step 7.
-4. **New values**: read the settings of the box again with GO-BOX. This needs the fiber back in the Livebox, so follow the way back first.
-5. **Reported by users for some equipment of Orange**, one at a time, in port 11:
+1. **Speed of port 10**: it must be `Auto`, in the settings of this port of the gateway. With `GbE`, UniFi turns off the auto-negotiation: the port is green, but the gateway receives nothing from the stick. After the change, the address arrives in less than a minute, without moving a cable.
+2. **Settings of UniFi**, on the connection of port 10: VLAN ID of GO-BOX (`832` in France), cloned MAC address, DHCP CoS `6`, and the options 60, 77 and 90. The option 77 starts with `FSVDSL`: remove a `2` or a `+` before it. The option 90 is long: they compare its last characters with GO-BOX. A private address, like `172.16.152.14`, points to these settings: the stick works, since Orange answers through it.
+3. **State of the stick**, which `GO-BOX stick` only reaches in port 11: unplug the fiber, move the stick to port 11, plug the fiber back, wait 90 seconds, and run `GO-BOX stick`. Without `O5`, see [State of the stick](#state-of-the-stick).
+4. **Complete identity**, while the stick is in port 11: the lines of the section above, if they were not pasted. Then `reboot`, check `O5`, and go back to step 7.
+5. **New values**: read the settings of the box again with GO-BOX. This needs the fiber back in the Livebox, so follow the way back first.
+6. **Reported by users for some equipment of Orange**, one at a time, in port 11:
    - `flash set GPON_PLOAM_PASSWD DEFAULT012`
    - `flash set OMCI_FAKE_OK 1`
    - `flash set PON_VENDOR_ID HWTC`, only if the `OltVendorId` is `HWTC`. If it does not help, put the value of GO-BOX back

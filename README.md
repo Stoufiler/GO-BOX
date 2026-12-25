@@ -81,7 +81,7 @@ Write these values on the stick? (y, or Enter to stop): y
 
 GO-BOX then gives the settings of the router, tells you when to move the fiber, and waits until Orange accepts the stick.
 
-This is new: reading, writing and restarting were checked on a real stick (LXT-010S-H, firmware V3.3.4L4rc5), but not yet a complete installation with the fiber. If something goes wrong, put the fiber back in the box, and [tell us](https://github.com/Stoufiler/GO-BOX/issues/new/choose).
+This is new: one complete installation worked with it, with a Livebox S, an LXT-010S-H stick (firmware V3.3.4L4rc5) and a UDM SE. If something goes wrong, put the fiber back in the box, and [tell us](https://github.com/Stoufiler/GO-BOX/issues/new/choose).
 
 <details>
 <summary>If you prefer to copy the commands yourself</summary>
@@ -150,6 +150,7 @@ The names are the ones of UniFi Network. You need version 7.4 or later, and UniF
 | `keeps an old telnet session` | The stick only accepts one telnet session, and does not forget an interrupted one: close the other telnet windows, or unplug the stick for 10 seconds, plug it back in and wait 2 minutes |
 | `refuses telnet` | The stick is starting: wait 2 minutes. Otherwise, install the firmware of the guide (step 4) |
 | `O1: no light from the fiber` | Each plug must have the color of its socket, on the wall and on the stick: green with green, blue with blue |
+| Orange accepts the stick (`O5`), port 10 is green, but there is no public IP address | In UniFi, set the speed of port 10 to `Auto`. With `GbE`, no data passes between the stick and the UDM |
 | The option 77 starts with `2` | This is a mistake of the versions before 0.2.0: the value must start with `FSVDSL` |
 | macOS refuses to open GO-BOX | Open System Settings > Privacy & Security and click "Open Anyway" |
 | The vendor of the OLT is unknown | [Open an issue](https://github.com/Stoufiler/GO-BOX/issues/new/choose) so that we can figure it out together! |

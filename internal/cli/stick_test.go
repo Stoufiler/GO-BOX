@@ -79,7 +79,7 @@ func TestInstallation(t *testing.T) {
 		"empty vendor": {
 			stick: &sticktest.Stick{SerialNumber: serialNumber}, command: "livebox", input: "y\ny\n\n\ny\n",
 			commands: append(append([]string{serial, vendor, "reboot"}, complete...), "reboot"),
-			want:     []string{"unknown (this is not a problem)", "4. Move the stick"},
+			want:     []string{"unknown (this is not a problem)", "4. Move the stick", "speed of port 10 must be Auto"},
 			dontWant: "Only if the connection does not work",
 		},
 		"the user refuses the last changes": {

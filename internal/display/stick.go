@@ -167,6 +167,7 @@ func MoveStick(out io.Writer, step int) {
 	fmt.Fprintln(out, "  3. Plug the fiber in the stick again and wait 3 minutes.")
 	fmt.Fprintln(out)
 	fmt.Fprintf(out, "In UniFi Network, %s must display a public IP address.\n", paint(out, styleStrong, "Settings > Internet"))
+	fmt.Fprintf(out, "No address? The speed of port 10 must be %s in UniFi: with GbE, the port is green but no data passes.\n", paint(out, styleStrong, "Auto"))
 }
 
 // StickStatus prints the state of a stick. It has no private data, because people

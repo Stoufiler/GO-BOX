@@ -77,7 +77,9 @@ Done when GO-BOX displays "Written and checked". If it cannot configure the stic
 
 GO-BOX displays the settings of the gateway. They fill them in UniFi (guide, STEP 9), on the connection of port 10, and save them in a private file. They read the VLAN ID and the first characters of the options 60 and 77 back to you: option 77 starts with `FSVDSL`.
 
-Done when UniFi has every value and the private file is saved. Then they press Enter, and GO-BOX displays how to move the fiber.
+They also check that the speed of port 10 is `Auto`, in the settings of this port of the gateway: with `GbE`, the port is green but no data passes.
+
+Done when UniFi has every value, port 10 is on `Auto`, and the private file is saved. Then they press Enter, and GO-BOX displays how to move the fiber.
 
 ## Cut: the Internet is down
 
